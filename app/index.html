@@ -379,6 +379,7 @@ main { flex: 1; min-width: 0; display: flex; flex-direction: column; position: r
             <button class="addfile" id="projRun" type="button">▶ Run</button>
             <button class="addfile host" id="projSave" type="button">Save to Deluxe Drive</button>
             <button class="addfile" id="projOpen" type="button">Open from Drive</button>
+            <button class="addfile" id="projArt" type="button" title="Save the main page as a Max artifact in Deluxe Drive">Save artifact</button>
             <span class="hostnote" id="projNote" hidden></span>
           </div>
           <div class="files" id="pending" hidden></div>
@@ -671,7 +672,7 @@ function md(src) {
       const lang = path ? (/\.html?$/i.test(path) ? "html" : /\.m?js$/i.test(path) ? "js" : "file") : info.split(/\s/)[0];
       const runnable = closed && (isEdit ? lang === "html" : /^(html|js|javascript)$/i.test(lang));
       html += `<div class="codeblock" data-lang="${lang.toLowerCase()}"${path ? ` data-path="${path.replace(/"/g, "")}" data-kind="${isEdit ? "edit" : "file"}"` : ""}><div class="codehead"><span>${path ? path + (isEdit ? " · edit" : "") : lang || "code"}</span><span class="grow"></span>` +
-        (runnable ? `<button type="button" data-cb="run">▶ Run</button>` : "") + (closed ? `<button type="button" data-cb="copy">Copy</button>` : "") + (closed && path ? `<button type="button" data-cb="publish">Publish</button>` : "") +
+        (runnable ? `<button type="button" data-cb="run">▶ Run</button>` : "") + (closed ? `<button type="button" data-cb="copy">Copy</button>` : "") + (closed && path ? `<button type="button" data-cb="publish">Publish</button>` : "") + (runnable && !isEdit && lang.toLowerCase() === "html" ? `<button type="button" data-cb="art" title="Save this page as a Max artifact in Deluxe Drive">Save artifact</button>` : "") +
         `</div><pre><code>${part.replace(/^[^\n]*\n/, "")}</code></pre></div>`;
       return;
     }
@@ -865,6 +866,13 @@ thread.addEventListener("click", async (e) => {
     const block = cb.closest(".codeblock"), code = block.querySelector("code").textContent;
     if (cb.dataset.cb === "run") return block.dataset.kind === "edit" ? runEdit(block) : runCode(block.dataset.lang, code);
     if (cb.dataset.cb === "publish") return publish(cb, block);
+    if (cb.dataset.cb === "art") {
+      cb.disabled = true; cb.textContent = "Saving…";
+      const r = await saveArtifact(code);
+      cb.textContent = r.ok ? "Saved to Drive" : "Not saved"; cb.title = r.msg; cb.disabled = false;
+      if (!r.ok) alert(r.msg);
+      return;
+    }
     try { await navigator.clipboard.writeText(code); cb.textContent = "Copied"; setTimeout(() => (cb.textContent = "Copy"), 1500); }
     catch { const r = document.createRange(); r.selectNodeContents(block.querySelector("code")); getSelection().removeAllRanges(); getSelection().addRange(r); }
     return;
@@ -1204,6 +1212,29 @@ async function openFromDrive() {
 $("driveCancel").onclick = () => { $("driveDlg").hidden = true; };
 $("projSave").onclick = saveProjectToDrive;
 $("projOpen").onclick = openFromDrive;
+/* Max artifacts: a finished page saved as one .maxart file in Deluxe Drive › maxarts.
+   Deluxe Drive is the only app that can open them; Max can add them but never read them back. */
+async function saveArtifact(html, title) {
+  if (!signedIn()) return { ok: false, msg: "Sign in with Deluxe Main first (the button at the top)." };
+  title = (title || /<title[^>]*>([^<]*)<\/title>/i.exec(html)?.[1] || "Max artifact").trim().replace(/[\\/:*?"<>|]+/g, " ").slice(0, 60) || "Max artifact";
+  const now = Date.now(), base = { ownerId: D.user().id, starred: false, trashed: false, trashedAt: null, createdAt: now, updatedAt: now };
+  const blob = new Blob([JSON.stringify({ type: "maxart", version: 1, title, html, created: new Date(now).toISOString(), by: "Max Tutor" })], { type: "application/x-maxart" });
+  const id = driveId("n_maxart"), name = title + ".maxart";
+  try {
+    await putNode({ ...base, id: "f_maxarts", parentId: null, type: "folder", name: "maxarts" });
+    const up = await fetch(DRIVE_SERVER + "/api/db/blobs/" + encodeURIComponent(id), { method: "PUT", headers: { Authorization: "Bearer " + D.token(), "Content-Type": blob.type, "X-Deluxe-Mime": blob.type, "X-Deluxe-Name": encodeURIComponent(name) }, body: blob });
+    if (!up.ok) throw new Error((await up.json().catch(() => ({}))).error || "Deluxe Drive didn't take the artifact.");
+    await putNode({ ...base, id, parentId: "f_maxarts", type: "file", name, mime: blob.type, size: blob.size });
+    return { ok: true, msg: `Saved "${name}" to Deluxe Drive › maxarts. Open it there to see it.` };
+  } catch (e) { return { ok: false, msg: driveErr(e) }; }
+}
+$("projArt").onclick = async () => {
+  const f = proj().files, page = mainPage(f);
+  if (!page) return projNote("There's no page to save yet. Ask Max to make one.", true);
+  $("projArt").disabled = true; projNote("Saving the artifact…");
+  const r = await saveArtifact(bundle(f, page), proj().name);
+  projNote(r.msg, !r.ok); $("projArt").disabled = false;
+};
 function renderSite() {
   $("siteBtnText").textContent = site ? site.repo : "Connect a website";
   $("siteBar").hidden = !(site && codeMode());

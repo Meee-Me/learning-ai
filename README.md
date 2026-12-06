@@ -91,6 +91,12 @@ runs the page in a sandbox, fixes errors he finds, and only then saves the chang
 - Deluxe Main lets Max open Drive files and add new ones (`worker/apps.js`), and Deluxe Drive's server
   allows it (`worker/hub.js` in deluxe-drive).
 
+## Max artifacts
+
+A finished page Max makes can be saved with **Save artifact** (on an HTML code block, or on the project bar for the project's main page, with its CSS and JavaScript put inside it).
+It goes into Deluxe Drive as a `.maxart` file in a folder called **maxarts**. Only Deluxe Drive can open it: Drive shows it as a live page in a sandbox,
+while Max (and every other Deluxe app) can add `.maxart` files but is refused when it tries to read one, and they can't be shared by link.
+
 ## Max API
 
 Other apps and code can use Max with a **Max API key**, in the same format as OpenAI's chat API.
