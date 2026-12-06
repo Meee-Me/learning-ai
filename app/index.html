@@ -1169,7 +1169,9 @@ async function saveProjectToDrive() {
       if (!up.ok) throw new Error((await up.json().catch(() => ({}))).error || "Deluxe Drive didn't take the file.");
       await putNode({ ...base, id, parentId: await folderFor(path), type: "file", name, mime: blob.type, size: blob.size });
     }
-    projNote(`Saved ${files.length} file${files.length === 1 ? "" : "s"} to Deluxe Drive, in Max Tutor › ${top.name}.`);
+    // A project with a page is also saved as a Max artifact, so it opens as a live page in Drive › maxarts.
+    const page = mainPage(proj().files), art = page ? await saveArtifact(bundle(proj().files, page), proj().name) : null;
+    projNote(`Saved ${files.length} file${files.length === 1 ? "" : "s"} to Deluxe Drive, in Max Tutor › ${top.name}.` + (art ? (art.ok ? ` The page is also in maxarts as "${proj().name}.maxart": open it there to see it working.` : ` (The artifact wasn't saved: ${art.msg})`) : ""));
   } catch (e) { projNote(driveErr(e), true); }
   $("projSave").disabled = false;
 }
