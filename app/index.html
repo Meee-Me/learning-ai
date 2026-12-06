@@ -808,7 +808,7 @@ function renderMessage(m, i) {
     return el;
   }
   const el = document.createElement("div"); el.className = "turn-max";
-  el.innerHTML = `<div class="avatar" aria-hidden="true">M</div><div class="body"><div class="text"></div><div class="actions"><button class="iconbtn" type="button" data-act="copy" aria-label="Copy" title="Copy">${svg("copy")}</button>${i === current.messages.length - 1 ? `<button class="iconbtn" type="button" data-act="redo" aria-label="Try again" title="Try again">${svg("redo")}</button>` : ""}${m.model ? `<span class="brain" title="The AI model that wrote this answer">${esc(m.model)}</span>` : ""}${m.ran ? '<span class="brain ok" title="Max ran this code and it threw no errors">✓ ran clean</span>' : ""}${m.checked ? '<span class="brain ok" title="Max applied his change to a copy and found no errors">✓ checked</span>' : ""}</div></div>`;
+  el.innerHTML = `<div class="avatar" aria-hidden="true">M</div><div class="body"><div class="text"></div><div class="actions"><button class="iconbtn" type="button" data-act="copy" aria-label="Copy" title="Copy">${svg("copy")}</button>${i === current.messages.length - 1 ? `<button class="iconbtn" type="button" data-act="redo" aria-label="Try again" title="Try again">${svg("redo")}</button>` : ""}${m.model ? `<span class="brain" title="The AI model that wrote this answer">${esc(m.model)}</span>` : ""}${m.ran ? '<span class="brain ok" title="Max ran this code and it threw no errors">✓ ran clean</span>' : ""}${m.checked ? '<span class="brain ok" title="Max applied his change to a copy and found no errors">✓ checked</span>' : ""}${m.tested ? '<span class="brain ok" title="Max wrote a test for this, ran it on the real page and it passed">✓ tests passed</span>' : ""}</div></div>`;
   el.querySelector(".text").innerHTML = md(m.content);
   if (m.fallback) el.querySelector(".body").insertAdjacentHTML("beforeend", `<div class="fbnote">A backup answered: ${esc(m.fallback)}</div>`);
   el.dataset.index = i;
@@ -1586,30 +1586,38 @@ function syntaxProblem(path, text) {
 }
 // Runs code in a hidden sandboxed frame for a couple of seconds and returns the errors it threw.
 // shortcut: runs on this page's thread, so an endless loop can freeze the tab; move it to a Worker if that happens.
-function trialRun(code, isHtml) {
+// A test (from Max's ```test block) runs after the page loads, with check(ok, "what should be true") and wait(ms); it must reach the end to pass.
+function trialRun(code, isHtml, test) {
   return new Promise((res) => {
     const id = Math.random().toString(36).slice(2), errs = [], f = document.createElement("iframe");
+    let passed = false;
     f.setAttribute("sandbox", "allow-scripts"); f.style.cssText = "position:fixed;left:-9999px;width:800px;height:600px;border:0";
     const trap = `<script>(function(){function s(m){parent.postMessage({maxTrial:${JSON.stringify(id)},m:String(m).slice(0,300)},"*")}window.onerror=function(m,u,l){s(m+(l?" (line "+l+")":""))};addEventListener("unhandledrejection",function(e){s("Unhandled promise: "+(e.reason&&e.reason.message||e.reason))});var ce=console.error;console.error=function(){s("console.error: "+[].slice.call(arguments).join(" "));ce.apply(console,arguments)};window.alert=window.confirm=window.prompt=function(){};})();<\/script>`;
     // Things a sandbox always refuses, and cross-origin noise, are not bugs in Max's code.
     const noise = /^Script error\.?$|localStorage|sessionStorage|sandboxed|allow-same-origin|cookie|ResizeObserver/i;
-    const on = (e) => { if (e.data?.maxTrial === id && !noise.test(e.data.m) && errs.length < 5) errs.push(e.data.m); };
+    const on = (e) => { if (e.data?.maxTrial !== id) return; if (e.data.pass) passed = true; else if (!noise.test(e.data.m) && errs.length < 5) errs.push(e.data.m); };
     addEventListener("message", on);
-    f.srcdoc = isHtml ? (/<head[^>]*>/i.test(code) ? code.replace(/<head[^>]*>/i, (m) => m + trap) : trap + code) : `<!doctype html><meta charset="utf-8">${trap}<script>${code.replace(/<\/script/gi, "<\\/script")}<\/script>`;
+    const tester = test ? `<script>addEventListener("load",function(){setTimeout(async function(){var s=function(m){parent.postMessage(m,"*")},check=function(ok,what){if(!ok)throw new Error(what||"a check failed")},wait=function(ms){return new Promise(function(r){setTimeout(r,ms)})};try{${test.replace(/<\/script/gi, "<\\/script")}\n;s({maxTrial:${JSON.stringify(id)},pass:1})}catch(e){s({maxTrial:${JSON.stringify(id)},m:"test failed: "+(e&&e.message||e)})}},150)});<\/script>` : "";
+    f.srcdoc = isHtml ? (/<head[^>]*>/i.test(code) ? code.replace(/<head[^>]*>/i, (m) => m + trap) : trap + code) + tester : `<!doctype html><meta charset="utf-8">${trap}<script>${code.replace(/<\/script/gi, "<\\/script")}<\/script>${tester}`;
     document.body.appendChild(f);
-    setTimeout(() => { removeEventListener("message", on); f.remove(); res(errs); }, 2500);
+    setTimeout(() => {
+      removeEventListener("message", on); f.remove();
+      if (test && !passed && !errs.length) errs.push("test failed: it didn't reach the end (it may wait for something that never happens)");
+      res(errs);
+    }, test ? 4500 : 2500);
   });
 }
+const testOf = (t) => [...t.matchAll(/```test\n([\s\S]*?)```/gi)].map((m) => m[1]).join("\n;\n");
 // Code mode without a website: run the code Max wrote, and if it throws, hand the errors back so he fixes them.
 async function trialCheck(opts) {
   const msg = current.messages[current.messages.length - 1], round = opts.fix || 0;
   const m = /```(html|js|javascript)\n([\s\S]*?)```/i.exec(msg.content);
   if (!m) return msg.content;
-  const errs = await trialRun(m[2], /html/i.test(m[1]));
-  if (!errs.length) { msg.ran = true; renderThread(); saveChats(current); return msg.content; }
-  if (round >= 2) { msg.problems = ["when run, it threw: " + errs.join("; ")]; renderThread(); saveChats(current); return msg.content; }
+  const test = testOf(msg.content), errs = await trialRun(m[2], /html/i.test(m[1]), test);
+  if (!errs.length) { msg.ran = true; msg.tested = !!test; renderThread(); saveChats(current); return msg.content; }
+  if (round >= 3) { msg.problems = ["when run, it threw: " + errs.join("; ")]; renderThread(); saveChats(current); return msg.content; }
   msg.step = true;
-  current.messages.push({ role: "user", auto: true, check: true, files: [], notes: errs, content: "I ran your code and it threw errors:\n- " + errs.join("\n- ") + "\nFix them, and give the complete corrected code again." });
+  current.messages.push({ role: "user", auto: true, check: true, files: [], notes: errs, content: "I ran your code and it threw errors:\n- " + errs.join("\n- ") + "\nFix the code (not the test), and give the complete corrected code and your test block again." });
   renderThread(); saveChats(current);
   return respond({ ...opts, fix: round + 1 });
 }
@@ -1618,30 +1626,30 @@ async function checkWork(opts) {
   const blocks = parseBlocks(msg.content);
   if (!blocks.length) return projectMode() ? trialCheck(opts) : msg.content; // plain code blocks: run them like before
   const bad = blocks.find((b) => !/^[\w@()+ .\/-]+$/.test(b.path) || b.path.includes(".."));
-  let problems = [], ranOne = false, list = [];
+  let problems = [], ranOne = false, list = [], test = testOf(msg.content);
   try {
     if (bad) problems.push(`"${bad.path}" is not a usable file path`);
     else for (const r of (list = await resolveBlocks(blocks))) {
       r.errors.forEach((e) => problems.push(`${r.path}: ${e}`));
       if (r.content == null || r.errors.length) continue;
       const s = syntaxProblem(r.path, r.content); if (s) problems.push(`${r.path}: ${s}`);
-      if (!s && !ranOne && /\.html?$/i.test(r.path)) { ranOne = true; (await trialRun(projectMode() ? bundle({ ...proj().files, ...projDraft, ...Object.fromEntries(list.filter((x) => x.content != null).map((x) => [x.path, x.content])) }, r.path) : r.content, true)).forEach((e) => problems.push(`${r.path}: when the page runs it throws: ${e}`)); }
+      if (!s && !ranOne && /\.html?$/i.test(r.path)) { ranOne = true; (await trialRun(projectMode() ? bundle({ ...proj().files, ...projDraft, ...Object.fromEntries(list.filter((x) => x.content != null).map((x) => [x.path, x.content])) }, r.path) : r.content, true, test)).forEach((e) => problems.push(`${r.path}: when the page runs it throws: ${e}`)); }
       if (round === 0 && r.whole && r.cur && r.content.length < r.cur.text.length * 0.5) problems.push(`${r.path}: your version has ${r.content.split("\n").length} lines but the real file has ${r.cur.text.split("\n").length}. You left parts out. Give the complete file, or better, change it with an edit block`);
     }
   } catch { return msg.content; } // couldn't reach GitHub: show the answer unchecked
   if (!problems.length) {
-    msg.checked = true;
+    msg.checked = true; msg.tested = !!(test && ranOne);
     if (projectMode()) {
       const changed = { ...projDraft, ...Object.fromEntries(list.filter((r) => r.content != null).map((r) => [r.path, r.content])) };
       Object.assign(proj().files, changed); msg.applied = Object.keys(changed); projDraft = null;
     }
     renderThread(); saveChats(current); return msg.content;
   }
-  if (round >= 2) { msg.problems = problems; projDraft = null; renderThread(); saveChats(current); return msg.content; }
+  if (round >= 3) { msg.problems = problems; projDraft = null; renderThread(); saveChats(current); return msg.content; }
   if (projectMode()) projDraft = { ...projDraft, ...Object.fromEntries(list.filter((r) => r.content != null).map((r) => [r.path, r.content])) };
   msg.step = true; // hide the faulty try; Max still sees it
   current.messages.push({ role: "user", auto: true, check: true, files: [], notes: problems,
-    content: "I checked your change before showing it to the student and found problems:\n- " + problems.join("\n- ") + "\nFix them. If a FIND text did not match, open that part of the file again with READ and copy the lines exactly. Then give ALL your file and edit blocks again, corrected." });
+    content: "I checked your change before showing it to the student and found problems:\n- " + problems.join("\n- ") + "\nFix them. If a FIND text did not match, open that part of the file again with READ and copy the lines exactly. Then give ALL your file and edit blocks again, corrected, and your test block too. If a test failed, fix the code, not the test." });
   renderThread(); saveChats(current);
   return respond({ ...opts, fix: round + 1 });
 }

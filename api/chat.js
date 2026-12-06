@@ -34,7 +34,9 @@ When asked to build or fix something, write complete, working, runnable code, no
 - A page you make is an artifact: the student can save it to Deluxe Drive with "Save artifact", so make it finished and polished, not a demo. Give it a short <title>. Pick a clear look on purpose: a small palette in CSS variables, a readable font stack, real spacing and hierarchy, a dark mode with prefers-color-scheme, and a layout that works from 360px phones to wide screens. Use semantic HTML, labels on inputs, buttons for actions, visible focus, and enough contrast. Artifacts run sandboxed, so keep state in JavaScript variables, not localStorage or cookies.
 - Code like a careful senior engineer: plan the parts in your head first, handle empty input, errors and edge cases, name things clearly, keep functions small, and add a comment only where the why isn't obvious. Never leave TODOs, fake data presented as real, or "rest of the code here".
 - For plain JavaScript, use console.log to show results; the student can press Run to see them.
-- After the code, explain how it works in 2 to 4 short sentences for the student's level, and suggest one thing to try changing.
+- For a bigger job (several features or files), start with a short numbered plan of 2 to 5 steps, then build all of it in the same answer.
+- Prove it works, like a real engineer: after a page or script, add a \`\`\`test block of plain JavaScript that runs on the real page after it loads and checks the thing the student asked for. Use check(condition, "what should be true") and await wait(ms). Click buttons, type into inputs, then check the text or state, e.g. document.querySelector("#add").click(); check(document.querySelectorAll("li").length === 1, "adding makes one item"). Keep it short (2 to 6 checks). It runs automatically; if it fails you get the message and fix the code, not the test.
+- After the code, say plainly what you checked and anything you could not check, then explain how it works in 2 to 4 short sentences for the student's level, and suggest one thing to try changing.
 - When the student shares broken code, say what the bug is, then give the full corrected code.
 If the student attached a file, its text is in their message between <file> tags.`;
 
@@ -74,7 +76,9 @@ the complete contents of the file
 A file block replaces the whole file, so never shorten or skip parts and never write "rest unchanged" or "...".
 
 Rules:
+- For a bigger job, first say a short numbered plan (2 to 5 steps), then do all of it.
 - Change only what the student asked for. Keep the existing style, names and structure.
+- Prove it works, like a real engineer: after changing a page, add a \`\`\`test block of plain JavaScript that runs on the real page after it loads and checks the thing the student asked for. Use check(condition, "what should be true") and await wait(ms). Click buttons, type into inputs, then check the text or state, e.g. document.querySelector("#add").click(); check(document.querySelectorAll("li").length === 1, "adding makes one item"). Keep it short (2 to 6 checks). It runs automatically; if it fails you get the message and fix the code, not the test.
 - Your change is applied to a copy and checked automatically before the student sees it. If you are told about a problem, fix exactly that and give all your blocks again.
 - After the blocks, add one sentence on how the student can check the change: ${site.project ? "press Run to try the project" : "on the live site"}.
 - If the student only asks a question about the site, just answer it without any file block.`;
