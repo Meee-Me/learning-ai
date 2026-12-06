@@ -127,6 +127,8 @@ const HIGH = [/claude.*opus/i, /gpt-oss-120b/i, /gpt-4\.1$/i, /gemini-[\d.]+-fla
 // Codex: the very best models for code, ahead of everything else.
 const BEST = [/codex/i, /gpt-5(?!.*(nano|mini|chat))/i, /claude.*opus/i, /gemini-[\d.]+-pro/i, ...STRONG];
 const QUICK = [/claude.*sonnet/i, /gemini-[\d.]+-flash(?!-lite)/i, /gpt-4\.1-mini|gpt-4o-mini|gpt-5-mini/i, /llama-3\.3-70b/i, /gpt-oss-20b/i, /mistral-small/i, /flash-lite/i, ...STRONG];
+// Models that can look at a photo. Used only when a photo is attached.
+const VISION = /vision|-vl\b|vl-|llava|pixtral|llama-4|scout|maverick|gpt-4o|gpt-4\.1|gpt-5|claude|gemini|mistral-(small|medium)/i;
 const pickCache = new Map();
 const badModels = new Map(); // provider|model -> when it answered 404 (gone or no longer free); left out for a while
 const BAD_MODEL_MS = 10 * 60 * 1000;
@@ -163,17 +165,18 @@ function readBrains(body) { // -> { brains } or { error }
   return { brains: brains.slice(0, 4) };
 }
 // Which of a provider's models to try: the person's choice, or the strongest ones its model list offers.
-async function brainModels(b, tier) {
+async function brainModels(b, tier, vision) {
   const hard = tier === "heavy" || tier === "best";
   if (b.model) return b.model.split(",").map((x) => x.trim()).filter(Boolean).slice(0, 3);
   if (b.fixed) return b[{ best: "hard", heavy: "hard", high: "high", standard: "mid", light: "quick" }[tier]] || b.quick; // this provider's models are known, so no lookup
-  const cacheKey = `${b.id}:${b.key.slice(-8)}:${tier}`, hit = pickCache.get(cacheKey);
+  const cacheKey = `${b.id}:${b.key.slice(-8)}:${tier}:${vision ? "v" : ""}`, hit = pickCache.get(cacheKey);
   if (hit && Date.now() - hit.at < 10 * 60 * 1000) return hit.models;
-  let models = b.fallback || [];
+  let models = (b.fallback || []).filter((id) => !vision || VISION.test(id));
   try {
     const r = await fetch(b.list || b.url + "/models", { headers: { Authorization: `Bearer ${b.key}` }, signal: AbortSignal.timeout(4000) });
     const j = await r.json();
-    const ids = (Array.isArray(j) ? j : j.data || j.models || []).filter((x) => !x.type || /chat|text|language|llm/i.test(String(x.type))).filter((x) => !b.only || !x.pricing || (Number(x.pricing.prompt) === 0 && Number(x.pricing.completion) === 0)).map((x) => String(x.id || x.name || "").replace(/^models\//, "")).filter((id) => id && !NOT_CHAT.test(id) && (!b.only || b.only.test(id)) && !isBad(b.id, id));
+    let ids = (Array.isArray(j) ? j : j.data || j.models || []).filter((x) => !x.type || /chat|text|language|llm/i.test(String(x.type))).filter((x) => !b.only || !x.pricing || (Number(x.pricing.prompt) === 0 && Number(x.pricing.completion) === 0)).map((x) => String(x.id || x.name || "").replace(/^models\//, "")).filter((id) => id && !NOT_CHAT.test(id) && (!b.only || b.only.test(id)) && !isBad(b.id, id));
+    if (vision) ids = ids.filter((id) => VISION.test(id));
     const want = tier === "best" ? BEST : tier === "heavy" ? STRONG : tier === "high" ? [...HIGH, ...STRONG] : tier === "light" ? [...LIGHT, ...QUICK] : QUICK, rank = (id) => { const i = want.findIndex((re) => re.test(id)); return i < 0 ? 999 : i; };
     const sorted = ids.map((id) => [rank(id), id]).filter(([n]) => n < 999).sort((x, y) => x[0] - y[0] || (x[1] < y[1] ? 1 : -1)).map(([, id]) => id);
     const picked = [...new Set(sorted)].slice(0, b.many || 3);
@@ -219,13 +222,23 @@ export default async function handler(req) {
     : null;
   let budget = GATEWAY ? 120000 : mode === "site" ? 60000 : 24000; // characters of conversation we'll send, newest first
   const messages = [];
-  for (const m of (Array.isArray(body.messages) ? body.messages : []).slice(-20).reverse()) {
-    if ((m.role !== "user" && m.role !== "assistant") || typeof m.content !== "string" || !m.content.trim()) continue;
-    const content = m.content.slice(0, Math.max(0, budget));
-    if (!content) break;
-    budget -= content.length;
-    messages.unshift({ role: m.role, content });
+  const incoming = (Array.isArray(body.messages) ? body.messages : []).slice(-20);
+  const goodImage = (p) => p?.type === "image_url" && /^data:image\/(jpeg|png|webp);base64,/.test(p?.image_url?.url || "") && p.image_url.url.length < 1200000;
+  for (const [n, m] of incoming.map((m, n) => [n, m]).reverse()) {
+    if (m?.role !== "user" && m?.role !== "assistant") continue;
+    const parts = Array.isArray(m.content) ? m.content : null;
+    const text = parts ? parts.filter((p) => p?.type === "text" && typeof p.text === "string").map((p) => p.text).join("\n") : m.content;
+    if (typeof text !== "string" || !text.trim()) continue;
+    const cut = text.slice(0, Math.max(0, budget));
+    if (!cut) break;
+    budget -= cut.length;
+    // Photos only go with the newest student message; older ones are already described by the text read from them.
+    const pics = parts && n === incoming.length - 1 && m.role === "user" ? parts.filter(goodImage).slice(0, 2).map((p) => ({ type: "image_url", image_url: { url: p.image_url.url } })) : [];
+    messages.unshift({ role: m.role, content: pics.length ? [{ type: "text", text: cut }, ...pics] : cut });
   }
+  const vision = Array.isArray(messages[messages.length - 1]?.content);
+  // For models that can't see photos, the photo becomes a note and the text read from it stays.
+  const textOnly = vision ? messages.map((m) => (Array.isArray(m.content) ? { role: m.role, content: m.content[0].text + "\n[A photo was attached, but this model can't see photos. Use the text read from it above.]" } : m)) : messages;
   while (messages.length && messages[0].role !== "user") messages.shift();
   if (!messages.length || messages[messages.length - 1].role !== "user") return json(400, { error: "Send a message for Max to answer." });
 
@@ -255,7 +268,7 @@ export default async function handler(req) {
   const ask = (rt, extra = {}) => fetch(rt.url, {
     method: "POST", signal: stop.signal,
     headers: { ...(rt.token ? { Authorization: `Bearer ${rt.token}` } : {}), "Content-Type": "application/json" },
-    body: JSON.stringify({ model: rt.model, stream: true, ...(rt.effort ? { reasoning_effort: rt.effort } : {}), ...(rt.own && !rt.own.needMax ? (body.voice ? { max_tokens: 300 } : {}) : { max_tokens: room }), ...extra, messages: [{ role: "system", content: system(subject, level, mode, site) + ABOUT + (body.voice ? VOICE : "") }, ...messages] }),
+    body: JSON.stringify({ model: rt.model, stream: true, ...(rt.effort ? { reasoning_effort: rt.effort } : {}), ...(rt.own && !rt.own.needMax ? (body.voice ? { max_tokens: 300 } : {}) : { max_tokens: room }), ...extra, messages: [{ role: "system", content: system(subject, level, mode, site) + ABOUT + (body.voice ? VOICE : "") }, ...(rt.own ? messages : textOnly)] }),
   });
 
   // The answer is sent as plain text. Notes for the page (which model, errors, keep-alive pings) travel
@@ -273,7 +286,7 @@ export default async function handler(req) {
         const effort = (model) => (/gpt-oss/i.test(model) ? { light: "low", standard: "medium", high: "medium", heavy: "high", best: "high" }[tier] : undefined);
         const skipNow = new Map(), keyOf = (b) => b.id + b.key.slice(-6);
         const live = brains.filter((b) => { const hit = noCredit.get(keyOf(b)); if (hit && Date.now() - hit.at < NO_CREDIT_MS) { skipNow.set(b.id, hit.msg); return false; } return true; });
-        for (const b of live) for (const model of await brainModels(b, tier)) routes.push({ url: b.url + "/chat/completions", token: b.key, model, label: `${b.name} · ${model}`, own: b, effort: effort(model) });
+        for (const b of live) for (const model of await brainModels(b, tier, vision)) routes.push({ url: b.url + "/chat/completions", token: b.key, model, label: `${b.name} · ${model}`, own: b, effort: effort(model) });
         if (!body.test) {
           let tries = [MODEL];
           if (MODELS.length) tries = MODELS.slice(0, 4);

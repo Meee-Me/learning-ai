@@ -520,7 +520,7 @@ const scroller = $("scroller"), pendingEl = $("pending"), statusEl = $("status")
 /* ---------- storage ---------- */
 const store = {
   get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
-  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v, (key, val) => (key === "image" ? undefined : val))); return true; } catch { return false; } },
 };
 let chats = store.get("max.chats", []);
 let prefs = store.get("max.prefs", { level: "High school", subject: "", mode: "sonnet", collapsed: false });
@@ -547,7 +547,7 @@ const dirty = new Set();
 let pushTimer = 0, prefsTimer = 0, synced = false;
 function slim(c) {
   return { id: c.id, title: c.title, created: c.created, updated: c.updated || c.created,
-    messages: c.messages.map((m) => ({ role: m.role, content: m.content, model: m.model, auto: m.auto, step: m.step, notes: m.notes, check: m.check, checked: m.checked, problems: m.problems, files: (m.files || []).map(({ id, name, size, kind, text, status, cut }) => ({ id, name, size, kind, text, status, cut })) })) };
+    messages: c.messages.map((m) => ({ role: m.role, content: m.content, model: m.model, auto: m.auto, step: m.step, notes: m.notes, check: m.check, checked: m.checked, ran: m.ran, problems: m.problems, files: (m.files || []).map(({ id, name, size, kind, text, status, cut }) => ({ id, name, size, kind, text, status, cut })) })) };
 }
 function cloudSave(c) {
   if (!signedIn() || !c.messages.length) return;
@@ -675,6 +675,8 @@ function photoCanvas(file, max) {
     img.src = url;
   });
 }
+// The photo itself, small enough to send to an AI that can see (about 1280 px).
+const visionOf = (file) => photoCanvas(file, 1280).then((c) => { const u = c.toDataURL("image/jpeg", .72); return u.length < 900000 ? u : c.toDataURL("image/jpeg", .5); }, () => "");
 const thumbOf = (file) => photoCanvas(file, 640).then((c) => c.toDataURL("image/jpeg", .82), () => "");
 async function addFiles(list) {
   for (const file of list) {
@@ -682,13 +684,17 @@ async function addFiles(list) {
     if (file.size > MAX_FILE_MB * 1048576) { f.status = `Too big (max ${MAX_FILE_MB} MB)`; f.error = true; }
     pending.push(f); renderPending(); updateSend();
     if (f.error) continue;
-    if (f.kind === "image") { f.thumb = await thumbOf(file); renderPending(); }
+    if (f.kind === "image") { f.thumb = await thumbOf(file); f.image = await visionOf(file); renderPending(); }
     try {
       let text = (await extract(file, f.kind, (n) => { f.status = n; renderPending(); })).replace(/\n{3,}/g, "\n\n").trim();
       f.cut = text.length > FILE_CHAR_LIMIT;
       f.text = text.slice(0, FILE_CHAR_LIMIT);
       f.status = f.cut ? `${fmtSize(f.size)} · only the first part is read` : fmtSize(f.size);
-    } catch (e) { f.error = true; f.status = "Couldn't read: " + (e.message || e); }
+    } catch (e) {
+      // A photo with no readable text can still be shown to an AI that sees pictures.
+      if (f.kind === "image" && f.image) { f.text = "(a photo with no readable text)"; f.status = `${fmtSize(f.size)} · Max will look at the photo`; }
+      else { f.error = true; f.status = "Couldn't read: " + (e.message || e); }
+    }
     renderPending(); updateSend();
   }
 }
@@ -721,7 +727,7 @@ function renderMessage(m, i) {
   if (m.auto) {
     const el = document.createElement("div"); el.className = "stepline";
     const names = (m.files || []).map((f) => f.name);
-    el.textContent = m.check ? "🔎 Max checked his change and is fixing: " + (m.notes || []).join(" · ")
+    el.textContent = m.check ? "🔎 Max tested his change and is fixing: " + (m.notes || []).join(" · ")
       : (names.length ? "📂 Max opened " + names.join(", ") + (m.notes?.length ? " · " : "") : "🔎 Max ") + ((m.notes || []).join(" · ") || (names.length ? "" : "looked around"));
     return el;
   }
@@ -732,7 +738,7 @@ function renderMessage(m, i) {
     return el;
   }
   const el = document.createElement("div"); el.className = "turn-max";
-  el.innerHTML = `<div class="avatar" aria-hidden="true">M</div><div class="body"><div class="text"></div><div class="actions"><button class="iconbtn" type="button" data-act="copy" aria-label="Copy" title="Copy">${svg("copy")}</button>${i === current.messages.length - 1 ? `<button class="iconbtn" type="button" data-act="redo" aria-label="Try again" title="Try again">${svg("redo")}</button>` : ""}${m.model ? `<span class="brain" title="The AI model that wrote this answer">${esc(m.model)}</span>` : ""}${m.checked ? '<span class="brain ok" title="Max applied his change to a copy and found no errors">✓ checked</span>' : ""}</div></div>`;
+  el.innerHTML = `<div class="avatar" aria-hidden="true">M</div><div class="body"><div class="text"></div><div class="actions"><button class="iconbtn" type="button" data-act="copy" aria-label="Copy" title="Copy">${svg("copy")}</button>${i === current.messages.length - 1 ? `<button class="iconbtn" type="button" data-act="redo" aria-label="Try again" title="Try again">${svg("redo")}</button>` : ""}${m.model ? `<span class="brain" title="The AI model that wrote this answer">${esc(m.model)}</span>` : ""}${m.ran ? '<span class="brain ok" title="Max ran this code and it threw no errors">✓ ran clean</span>' : ""}${m.checked ? '<span class="brain ok" title="Max applied his change to a copy and found no errors">✓ checked</span>' : ""}</div></div>`;
   el.querySelector(".text").innerHTML = md(m.content);
   if (m.fallback) el.querySelector(".body").insertAdjacentHTML("beforeend", `<div class="fbnote">A backup answered: ${esc(m.fallback)}</div>`);
   el.dataset.index = i;
@@ -816,16 +822,19 @@ function updateSend() {
 function modelMessages() {
   const msgs = current.messages.slice(-24);
   let task = 0; msgs.forEach((m, i) => { if (m.role === "user" && !m.auto) task = i; }); // where the current request starts
+  const newest = msgs.map((m) => m.role).lastIndexOf("user");
   return msgs.map((m, i) => {
     if (m.role !== "user" || !m.files?.length) return { role: m.role, content: m.content };
     // Website files are read fresh for every request, so copies from older requests are left out.
     const docs = m.files.filter((f) => f.text && (f.kind !== "site" || i >= task)).map((f) => `<file name="${f.name}">\n${f.text}\n</file>`).join("\n\n");
-    return { role: "user", content: `${docs}\n\n${m.content || "Please help me understand this file."}` };
+    const text = `${docs}\n\n${m.content || "Please help me understand this file."}`;
+    const pics = i === newest ? m.files.filter((f) => f.image).slice(0, 2) : [];
+    return { role: "user", content: pics.length ? [{ type: "text", text }, ...pics.map((f) => ({ type: "image_url", image_url: { url: f.image } }))] : text };
   });
 }
 async function send(text, opts) {
   text = (text || "").trim();
-  const files = [...(opts?.files || []), ...pending.filter((f) => f.text).map(({ id, name, size, kind, text, thumb, status, cut }) => ({ id, name, size, kind, text, thumb, status, cut }))];
+  const files = [...(opts?.files || []), ...pending.filter((f) => f.text).map(({ id, name, size, kind, text, thumb, image, status, cut }) => ({ id, name, size, kind, text, thumb, image, status, cut }))];
   if (busy || (!text && !files.length)) return;
   if (pending.some((f) => !f.error && !f.text)) { setStatus("Wait a moment, Max is still reading your file."); return; }
   chats = [current, ...chats.filter((c) => c !== current)];
@@ -884,6 +893,7 @@ async function respond(opts = {}) {
   renderThread(); saveChats(current); updateSend();
   if (act) return agentStep(act, opts);
   if (agent && answer.trim()) return checkWork(opts);
+  if (!stopped && codeMode() && !siteMode() && !opts?.voice && answer.trim()) return trialCheck(opts);
   return answer.trim();
 }
 
@@ -1282,18 +1292,48 @@ function syntaxProblem(path, text) {
   }
   return "";
 }
+// Runs code in a hidden sandboxed frame for a couple of seconds and returns the errors it threw.
+// shortcut: runs on this page's thread, so an endless loop can freeze the tab; move it to a Worker if that happens.
+function trialRun(code, isHtml) {
+  return new Promise((res) => {
+    const id = Math.random().toString(36).slice(2), errs = [], f = document.createElement("iframe");
+    f.setAttribute("sandbox", "allow-scripts"); f.style.cssText = "position:fixed;left:-9999px;width:800px;height:600px;border:0";
+    const trap = `<script>(function(){function s(m){parent.postMessage({maxTrial:${JSON.stringify(id)},m:String(m).slice(0,300)},"*")}window.onerror=function(m,u,l){s(m+(l?" (line "+l+")":""))};addEventListener("unhandledrejection",function(e){s("Unhandled promise: "+(e.reason&&e.reason.message||e.reason))});var ce=console.error;console.error=function(){s("console.error: "+[].slice.call(arguments).join(" "));ce.apply(console,arguments)};window.alert=window.confirm=window.prompt=function(){};})();<\/script>`;
+    // Things a sandbox always refuses, and cross-origin noise, are not bugs in Max's code.
+    const noise = /^Script error\.?$|localStorage|sessionStorage|sandboxed|allow-same-origin|cookie|ResizeObserver/i;
+    const on = (e) => { if (e.data?.maxTrial === id && !noise.test(e.data.m) && errs.length < 5) errs.push(e.data.m); };
+    addEventListener("message", on);
+    f.srcdoc = isHtml ? (/<head[^>]*>/i.test(code) ? code.replace(/<head[^>]*>/i, (m) => m + trap) : trap + code) : `<!doctype html><meta charset="utf-8">${trap}<script>${code.replace(/<\/script/gi, "<\\/script")}<\/script>`;
+    document.body.appendChild(f);
+    setTimeout(() => { removeEventListener("message", on); f.remove(); res(errs); }, 2500);
+  });
+}
+// Code mode without a website: run the code Max wrote, and if it throws, hand the errors back so he fixes them.
+async function trialCheck(opts) {
+  const msg = current.messages[current.messages.length - 1], round = opts.fix || 0;
+  const m = /```(html|js|javascript)\n([\s\S]*?)```/i.exec(msg.content);
+  if (!m) return msg.content;
+  const errs = await trialRun(m[2], /html/i.test(m[1]));
+  if (!errs.length) { msg.ran = true; renderThread(); saveChats(current); return msg.content; }
+  if (round >= 2) { msg.problems = ["when run, it threw: " + errs.join("; ")]; renderThread(); saveChats(current); return msg.content; }
+  msg.step = true;
+  current.messages.push({ role: "user", auto: true, check: true, files: [], notes: errs, content: "I ran your code and it threw errors:\n- " + errs.join("\n- ") + "\nFix them, and give the complete corrected code again." });
+  renderThread(); saveChats(current);
+  return respond({ ...opts, fix: round + 1 });
+}
 async function checkWork(opts) {
   const msg = current.messages[current.messages.length - 1], round = opts.fix || 0;
   const blocks = parseBlocks(msg.content);
   if (!blocks.length) return msg.content;
   const bad = blocks.find((b) => !/^[\w@()+ .\/-]+$/.test(b.path) || b.path.includes(".."));
-  let problems = [];
+  let problems = [], ranOne = false;
   try {
     if (bad) problems.push(`"${bad.path}" is not a usable file path`);
     else for (const r of await resolveBlocks(blocks)) {
       r.errors.forEach((e) => problems.push(`${r.path}: ${e}`));
       if (r.content == null || r.errors.length) continue;
       const s = syntaxProblem(r.path, r.content); if (s) problems.push(`${r.path}: ${s}`);
+      if (!s && !ranOne && /\.html?$/i.test(r.path)) { ranOne = true; (await trialRun(r.content, true)).forEach((e) => problems.push(`${r.path}: when the page runs it throws: ${e}`)); }
       if (round === 0 && r.whole && r.cur && r.content.length < r.cur.text.length * 0.5) problems.push(`${r.path}: your version has ${r.content.split("\n").length} lines but the real file has ${r.cur.text.split("\n").length}. You left parts out. Give the complete file, or better, change it with an edit block`);
     }
   } catch { return msg.content; } // couldn't reach GitHub: show the answer unchecked
