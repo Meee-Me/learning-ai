@@ -195,6 +195,7 @@ main { flex: 1; min-width: 0; display: flex; flex-direction: column; position: r
 .fbnote { margin-top: 4px; font-size: 12.5px; color: var(--muted); overflow-wrap: anywhere; }
 .turn-max .body .text { font-family: var(--font-answer); font-size: 16.5px; line-height: 1.7; }
 .turn-max .body .text code, .turn-max .body .text pre { font-family: var(--font-mono); }
+.apiex { font: 12px/1.5 var(--font-mono); background: var(--bg); border: 1px solid var(--line); border-radius: 9px; padding: 10px; overflow-x: auto; white-space: pre; margin: 0; }
 .memrow { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--line); padding: 6px 0; font-size: 14px; }
 .memrow span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .stepline { font-size: 13px; color: var(--muted); padding-left: 40px; margin-block: -10px; overflow-wrap: anywhere; }
@@ -326,6 +327,7 @@ main { flex: 1; min-width: 0; display: flex; flex-direction: column; position: r
     <div class="popover" id="popover" hidden>
       <button class="btn ghost brainbtn" id="brainBtn" type="button">Max's brain: free AI</button>
       <button class="btn ghost brainbtn" id="memBtn" type="button">Max's memory (0)</button>
+      <button class="btn ghost brainbtn" id="apiBtn" type="button">Max API keys</button>
     </div>
 
     <div class="scroller" id="scroller">
@@ -470,6 +472,25 @@ main { flex: 1; min-width: 0; display: flex; flex-direction: column; position: r
         <div id="brainRows"></div>
         <p class="hint">Keys stay in this browser. With each question, a key goes through Max's server to its own provider only, and is not stored there. Your questions and any files Max opens are sent to the provider that answers.</p>
         <div class="dlgrow"><span class="grow"></span><button class="btn" id="brainDone" type="button">Done</button></div>
+      </div>
+    </div>
+    <div class="modal" id="apiDlg" hidden>
+      <div class="dlg">
+        <h2>Max API keys</h2>
+        <p>Use Max from your own apps and code. It works like OpenAI's chat API, so most AI libraries can talk to Max by changing the address and the key.</p>
+        <button class="btn" id="apiMake" type="button">Create a key</button>
+        <p class="status" id="apiErr" hidden></p>
+        <div id="apiOut" hidden>
+          <label>Your key (copy it now; it isn't shown again)
+            <input id="apiKey" type="text" readonly>
+          </label>
+          <button class="btn ghost" id="apiCopy" type="button">Copy key</button>
+          <p class="hint">Try it:</p>
+          <pre class="apiex" id="apiEx"></pre>
+          <p class="hint">Models: max-haiku, max-sonnet, max-opus, max-ultra, max-code, max-codex. Add "stream": true to get the answer as it's written.</p>
+        </div>
+        <p class="hint">Keep keys secret: anyone with yours can use Max as you. A single key can't be cancelled yet. The site owner can cancel every key at once by changing MAX_KEY_SECRET in Vercel.</p>
+        <div class="dlgrow"><span class="grow"></span><button class="btn ghost" id="apiDone" type="button">Close</button></div>
       </div>
     </div>
     <div class="modal" id="memDlg" hidden>
@@ -1693,6 +1714,27 @@ $("memList").addEventListener("click", (e) => { const b = e.target.closest("[dat
 $("memClear").onclick = () => { memory = []; saveMemory(); memRender(); };
 $("memDone").onclick = () => { $("memDlg").hidden = true; };
 memLabel();
+
+/* ---------- Max API keys ---------- */
+$("apiBtn").onclick = () => { pop.hidden = true; $("apiErr").hidden = true; $("apiOut").hidden = true; $("apiDlg").hidden = false; };
+$("apiDone").onclick = () => { $("apiDlg").hidden = true; $("apiKey").value = ""; };
+$("apiMake").onclick = async () => {
+  const err = (m) => { $("apiErr").textContent = m; $("apiErr").hidden = false; };
+  if (!signedIn()) return err("Sign in with Deluxe Main first (the button at the top), so the key belongs to you.");
+  $("apiMake").disabled = true; $("apiErr").hidden = true;
+  try {
+    const r = await fetch("/api/keys", { method: "POST", headers: { Authorization: "Bearer " + D.token() } });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.key) throw new Error(j.error || "Couldn't make a key. Try again.");
+    $("apiKey").value = j.key; $("apiOut").hidden = false;
+    $("apiEx").textContent = `curl ${location.origin}/api/v1/chat/completions \\\n  -H "Authorization: Bearer ${j.key}" \\\n  -H "Content-Type: application/json" \\\n  -d '{"model":"max-sonnet","messages":[{"role":"user","content":"Hi Max"}]}'`;
+  } catch (e) { err(e.message === "Failed to fetch" || e.message === "Load failed" ? "Couldn't reach Max's server. Check your internet." : e.message); }
+  $("apiMake").disabled = false;
+};
+$("apiCopy").onclick = async () => {
+  try { await navigator.clipboard.writeText($("apiKey").value); $("apiCopy").textContent = "Copied"; setTimeout(() => ($("apiCopy").textContent = "Copy key"), 1500); }
+  catch { $("apiKey").select(); }
+};
 
 const isPhone = () => matchMedia("(max-width: 820px)").matches;
 function closeSideOnPhone() { shell.classList.remove("side-open"); }

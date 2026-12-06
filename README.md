@@ -77,6 +77,20 @@ Environment Variables and redeploy. Max then uses Llama 3.3 70B on Cloudflare's 
 Set `MAX_BRAIN=gateway` in Vercel. Max then uses Claude Haiku 5.5. Vercel needs a credit card on
 the team to unlock its free AI credit.
 
+## Max API
+
+Other apps and code can use Max with a **Max API key**, in the same format as OpenAI's chat API.
+
+- **Switch it on (owner, once):** in Vercel → learning-ai → Settings → Environment Variables, add
+  `MAX_KEY_SECRET` with any long random text (40+ characters), then Redeploy. Keep it secret.
+- **Get a key:** in Max, sign in with Deluxe Main, open settings → **Max API keys** → **Create a key**.
+- **Use it:** `POST /api/v1/chat/completions` with `Authorization: Bearer max_…`. Models: `max-haiku`,
+  `max-sonnet`, `max-opus`, `max-ultra`, `max-code`, `max-codex` (list at `GET /api/v1/models`).
+  `"stream": true` streams the answer. With OpenAI libraries, set the base URL to
+  `https://learning-ai-lilac.vercel.app/api/v1` and the API key to your Max key.
+- Keys are signed, not stored. A single key can't be cancelled; changing `MAX_KEY_SECRET` cancels all of them.
+  Every API call uses the same AI providers (and free limits) as the app.
+
 ## Files
 
 ```
