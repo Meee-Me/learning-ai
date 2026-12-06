@@ -1169,9 +1169,9 @@ async function saveProjectToDrive() {
       if (!up.ok) throw new Error((await up.json().catch(() => ({}))).error || "Deluxe Drive didn't take the file.");
       await putNode({ ...base, id, parentId: await folderFor(path), type: "file", name, mime: blob.type, size: blob.size });
     }
-    // A project with a page is also saved as a Max artifact, so it opens as a live page in Drive › maxarts.
-    const page = mainPage(proj().files), art = page ? await saveArtifact(bundle(proj().files, page), proj().name) : null;
-    projNote(`Saved ${files.length} file${files.length === 1 ? "" : "s"} to Deluxe Drive, in Max Tutor › ${top.name}.` + (art ? (art.ok ? ` The page is also in maxarts as "${proj().name}.maxart": open it there to see it working.` : ` (The artifact wasn't saved: ${art.msg})`) : ""));
+    // A project with a page also gets a Max artifact next to its files: tapping it in Drive shows the page working.
+    const page = mainPage(proj().files), art = page ? await saveArtifact(bundle(proj().files, page), proj().name, top.id) : null;
+    projNote(`Saved to Deluxe Drive, in Max Tutor › ${top.name}.` + (art ? (art.ok ? ` Tap "${art.name}" there to see the page working.` : ` (The artifact wasn't saved: ${art.msg})`) : ""));
   } catch (e) { projNote(driveErr(e), true); }
   $("projSave").disabled = false;
 }
@@ -1216,18 +1216,18 @@ $("projSave").onclick = saveProjectToDrive;
 $("projOpen").onclick = openFromDrive;
 /* Max artifacts: a finished page saved as one .maxart file in Deluxe Drive › maxarts.
    Deluxe Drive is the only app that can open them; Max can add them but never read them back. */
-async function saveArtifact(html, title) {
+async function saveArtifact(html, title, folder) {
   if (!signedIn()) return { ok: false, msg: "Sign in with Deluxe Main first (the button at the top)." };
   title = (title || /<title[^>]*>([^<]*)<\/title>/i.exec(html)?.[1] || "Max artifact").trim().replace(/[\\/:*?"<>|]+/g, " ").slice(0, 60) || "Max artifact";
   const now = Date.now(), base = { ownerId: D.user().id, starred: false, trashed: false, trashedAt: null, createdAt: now, updatedAt: now };
   const blob = new Blob([JSON.stringify({ type: "maxart", version: 1, title, html, created: new Date(now).toISOString(), by: "Max Tutor" })], { type: "application/x-maxart" });
   const id = driveId("n_maxart"), name = title + ".maxart";
   try {
-    await putNode({ ...base, id: "f_maxarts", parentId: null, type: "folder", name: "maxarts" });
+    if (!folder) await putNode({ ...base, id: "f_maxarts", parentId: null, type: "folder", name: "maxarts" });
     const up = await fetch(DRIVE_SERVER + "/api/db/blobs/" + encodeURIComponent(id), { method: "PUT", headers: { Authorization: "Bearer " + D.token(), "Content-Type": blob.type, "X-Deluxe-Mime": blob.type, "X-Deluxe-Name": encodeURIComponent(name) }, body: blob });
     if (!up.ok) throw new Error((await up.json().catch(() => ({}))).error || "Deluxe Drive didn't take the artifact.");
-    await putNode({ ...base, id, parentId: "f_maxarts", type: "file", name, mime: blob.type, size: blob.size });
-    return { ok: true, msg: `Saved "${name}" to Deluxe Drive › maxarts. Open it there to see it.` };
+    await putNode({ ...base, id, parentId: folder || "f_maxarts", type: "file", name, mime: blob.type, size: blob.size });
+    return { ok: true, name, msg: `Saved "${name}" to Deluxe Drive › maxarts. Open it there to see it.` };
   } catch (e) { return { ok: false, msg: driveErr(e) }; }
 }
 $("projArt").onclick = async () => {
