@@ -77,6 +77,20 @@ Environment Variables and redeploy. Max then uses Llama 3.3 70B on Cloudflare's 
 Set `MAX_BRAIN=gateway` in Vercel. Max then uses Claude Haiku 5.5. Vercel needs a credit card on
 the team to unlock its free AI credit.
 
+## Code projects
+
+In **Code** and **Codex** (with no website connected, or with it paused) Max works on a **project**:
+a set of files kept with the lesson. He writes and edits files, looks around with READ and SEARCH,
+runs the page in a sandbox, fixes errors he finds, and only then saves the change into the project.
+
+- The bar above the message box shows the project. **Files** lists, renames, downloads and deletes
+  files; **▶ Run** runs `index.html` with its CSS and JavaScript files.
+- **Save to Deluxe Drive** saves a copy in your Drive under *Max Tutor › project name (date)*. Each save
+  is a new folder, because Max may add files to the Drive but never change or delete what's there.
+- **Open from Drive** opens a Drive folder's text and code files as the project.
+- Deluxe Main lets Max open Drive files and add new ones (`worker/apps.js`), and Deluxe Drive's server
+  allows it (`worker/hub.js` in deluxe-drive).
+
 ## Max API
 
 Other apps and code can use Max with a **Max API key**, in the same format as OpenAI's chat API.
