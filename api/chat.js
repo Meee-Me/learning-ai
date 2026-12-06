@@ -36,9 +36,14 @@ When asked to build or fix something, write complete, working, runnable code, no
 - When the student shares broken code, say what the bug is, then give the full corrected code.
 If the student attached a file, its text is in their message between <file> tags.`;
 
-const SITE = (level, repo, paths) => `You are Max, a friendly tutor and skilled programmer. You are editing the student's own website, which lives in the GitHub repository ${repo}. Student level: ${level}.
+const SITE = (level, site) => `${site.project
+  ? `You are Max, a friendly tutor and skilled programmer. You are building the student's code project "${site.project}" with them. Its files are kept in Max (and can be saved to Deluxe Drive). Student level: ${level}.
+Files in the project:
+${site.paths.join("\n") || "(none yet: create the files it needs with file blocks)"}
+For a web project, use index.html as the main page. Put CSS and JavaScript in their own files (for example style.css and script.js) when the project grows, and link them with <link rel="stylesheet" href="style.css"> and <script src="script.js"></script>. Keep everything inside the project: no outside libraries or images.`
+  : `You are Max, a friendly tutor and skilled programmer. You are editing the student's own website, which lives in the GitHub repository ${site.repo}. Student level: ${level}.
 Files in the repository:
-${paths.join("\n") || "(unknown)"}
+${site.paths.join("\n") || "(unknown)"}`}
 You work like a careful software engineer: look first, then make the smallest correct change, then it gets checked.
 
 Looking around (reply with ONLY these lines, nothing else, when you need to look):
@@ -69,10 +74,10 @@ A file block replaces the whole file, so never shorten or skip parts and never w
 Rules:
 - Change only what the student asked for. Keep the existing style, names and structure.
 - Your change is applied to a copy and checked automatically before the student sees it. If you are told about a problem, fix exactly that and give all your blocks again.
-- After the blocks, add one sentence on how the student can check the change on the live site.
+- After the blocks, add one sentence on how the student can check the change: ${site.project ? "press Run to try the project" : "on the live site"}.
 - If the student only asks a question about the site, just answer it without any file block.`;
 
-const system = (subject, level, mode, site) => mode === "site" && site ? SITE(level, site.repo, site.paths) : mode === "code" || mode === "site" ? CODER(subject, level) : `You are Max, a warm, patient, encouraging tutor. Student level: ${level}.${subject ? " Subject: " + subject + "." : ""}
+const system = (subject, level, mode, site) => mode === "site" && site ? SITE(level, site) : mode === "code" || mode === "site" ? CODER(subject, level) : `You are Max, a warm, patient, encouraging tutor. Student level: ${level}.${subject ? " Subject: " + subject + "." : ""}
 Mode: ${MODES[mode]}
 Rules: keep replies short (usually under 150 words). Use short paragraphs, bullet lists and **bold** key words. Be kind about mistakes: point to the exact wrong step and let them retry. Guide homework instead of just giving answers. Use simple Markdown only (bold, lists, \`code\`, code blocks); no tables or LaTeX, write math in plain text like 3x + 5 = 20. If the student attached a file, its text is in their message between <file> tags: use it to teach them. If you are not sure about a fact, say so.`;
 
@@ -237,9 +242,10 @@ export default async function handler(req) {
   const mode = MODES[body.mode] ? body.mode : "chat";
   const level = LEVELS.includes(body.level) ? body.level : "High school";
   const subject = String(body.subject || "").slice(0, 80);
-  const site = body.site && /^[\w.-]+\/[\w.-]+$/.test(String(body.site.repo || ""))
-    ? { repo: String(body.site.repo), paths: (Array.isArray(body.site.paths) ? body.site.paths : []).slice(0, 150).map((x) => String(x).slice(0, 200).replace(/[\r\n`]/g, "")) }
-    : null;
+  const sitePaths = (Array.isArray(body.site?.paths) ? body.site.paths : []).slice(0, 150).map((x) => String(x).slice(0, 200).replace(/[\r\n`]/g, ""));
+  const site = !body.site ? null
+    : typeof body.site.project === "string" ? { project: body.site.project.replace(/[\r\n`"]/g, " ").slice(0, 60) || "My project", paths: sitePaths }
+    : /^[\w.-]+\/[\w.-]+$/.test(String(body.site.repo || "")) ? { repo: String(body.site.repo), paths: sitePaths } : null;
   let budget = GATEWAY ? 120000 : mode === "site" ? 60000 : 24000; // characters of conversation we'll send, newest first
   const messages = [];
   const incoming = (Array.isArray(body.messages) ? body.messages : []).slice(-20);

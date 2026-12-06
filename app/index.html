@@ -196,6 +196,13 @@ main { flex: 1; min-width: 0; display: flex; flex-direction: column; position: r
 .turn-max .body .text { font-family: var(--font-answer); font-size: 16.5px; line-height: 1.7; }
 .turn-max .body .text code, .turn-max .body .text pre { font-family: var(--font-mono); }
 .apiex { font: 12px/1.5 var(--font-mono); background: var(--bg); border: 1px solid var(--line); border-radius: 9px; padding: 10px; overflow-x: auto; white-space: pre; margin: 0; }
+.projrow { display: flex; align-items: center; gap: 6px; padding: 7px 10px; border-bottom: 1px solid var(--line); font: 13px var(--font-mono); }
+.projrow:last-child { border-bottom: 0; }
+.projrow b { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 400; }
+.projrow small { color: var(--muted); }
+.projrow a, .projrow button { font: 600 12px var(--font-body); color: var(--accent); background: none; border: 0; cursor: pointer; padding: 3px 6px; text-decoration: none; }
+.applied { font-size: 13.5px; color: #2f8a5b; }
+.applied button { font: 600 13px var(--font-body); color: var(--accent); background: none; border: 0; cursor: pointer; padding: 0 4px; }
 .memrow { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--line); padding: 6px 0; font-size: 14px; }
 .memrow span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .stepline { font-size: 13px; color: var(--muted); padding-left: 40px; margin-block: -10px; overflow-wrap: anywhere; }
@@ -366,6 +373,14 @@ main { flex: 1; min-width: 0; display: flex; flex-direction: column; position: r
             <button class="addfile host" id="siteHost" type="button">Put it online</button>
             <span class="hostnote" id="siteHostNote" hidden></span>
           </div>
+          <div class="sitebar" id="projBar" hidden>
+            <span class="sitelabel" id="projLabel"></span>
+            <button class="addfile" id="projFiles" type="button">Files</button>
+            <button class="addfile" id="projRun" type="button">▶ Run</button>
+            <button class="addfile host" id="projSave" type="button">Save to Deluxe Drive</button>
+            <button class="addfile" id="projOpen" type="button">Open from Drive</button>
+            <span class="hostnote" id="projNote" hidden></span>
+          </div>
           <div class="files" id="pending" hidden></div>
           <textarea id="input" rows="1" placeholder="Ask Max anything…" aria-label="Message Max"></textarea>
           <div class="row">
@@ -472,6 +487,23 @@ main { flex: 1; min-width: 0; display: flex; flex-direction: column; position: r
         <div id="brainRows"></div>
         <p class="hint">Keys stay in this browser. With each question, a key goes through Max's server to its own provider only, and is not stored there. Your questions and any files Max opens are sent to the provider that answers.</p>
         <div class="dlgrow"><span class="grow"></span><button class="btn" id="brainDone" type="button">Done</button></div>
+      </div>
+    </div>
+    <div class="modal" id="projDlg" hidden>
+      <div class="dlg">
+        <h2>Project files</h2>
+        <label>Project name <input id="projName" type="text" maxlength="40" autocomplete="off"></label>
+        <div class="picklist" id="projList"></div>
+        <p class="hint">Max keeps these files with this lesson. Save them to Deluxe Drive to keep a copy in your account.</p>
+        <div class="dlgrow"><button class="btn ghost" id="projNew" type="button">Start a new project</button><span class="grow"></span><button class="btn" id="projDone" type="button">Done</button></div>
+      </div>
+    </div>
+    <div class="modal" id="driveDlg" hidden>
+      <div class="dlg">
+        <h2>Open a folder from Deluxe Drive</h2>
+        <p class="hint">Max opens the text and code files in the folder (and its folders) as a project.</p>
+        <div class="picklist" id="driveList"></div>
+        <div class="dlgrow"><span class="grow"></span><button class="btn ghost" id="driveCancel" type="button">Cancel</button></div>
       </div>
     </div>
     <div class="modal" id="apiDlg" hidden>
@@ -581,8 +613,8 @@ const signedIn = () => !!(D && D.user());
 const dirty = new Set();
 let pushTimer = 0, prefsTimer = 0, synced = false;
 function slim(c) {
-  return { id: c.id, title: c.title, created: c.created, updated: c.updated || c.created,
-    messages: c.messages.map((m) => ({ role: m.role, content: m.content, model: m.model, auto: m.auto, step: m.step, notes: m.notes, check: m.check, checked: m.checked, ran: m.ran, problems: m.problems, files: (m.files || []).map(({ id, name, size, kind, text, status, cut }) => ({ id, name, size, kind, text, status, cut })) })) };
+  return { id: c.id, title: c.title, created: c.created, updated: c.updated || c.created, project: c.project || undefined,
+    messages: c.messages.map((m) => ({ role: m.role, content: m.content, model: m.model, auto: m.auto, step: m.step, notes: m.notes, check: m.check, checked: m.checked, ran: m.ran, problems: m.problems, project: m.project, applied: m.applied, files: (m.files || []).map(({ id, name, size, kind, text, status, cut }) => ({ id, name, size, kind, text, status, cut })) })) };
 }
 function cloudSave(c) {
   if (!signedIn() || !c.messages.length) return;
@@ -780,11 +812,14 @@ function renderMessage(m, i) {
   if (m.fallback) el.querySelector(".body").insertAdjacentHTML("beforeend", `<div class="fbnote">A backup answered: ${esc(m.fallback)}</div>`);
   el.dataset.index = i;
   if (m.problems?.length) el.querySelector(".text").insertAdjacentHTML("beforeend", `<p class="warnbox">Max couldn't fix these problems, so check before publishing: ${esc(m.problems.join("; "))}</p>`);
+  if (m.project) el.querySelectorAll('[data-cb="publish"]').forEach((b) => b.remove());
+  if (m.applied?.length) el.querySelector(".text").insertAdjacentHTML("beforeend", `<p class="applied">✓ Saved to your project: ${esc(m.applied.join(", "))}<button type="button" data-cb="runproj">▶ Run</button></p>`);
   const nFiles = el.querySelectorAll(".codeblock[data-path]").length;
-  if (nFiles > 1) el.querySelector(".text").insertAdjacentHTML("beforeend", `<div class="puball"><button class="btn" type="button" data-cb="publishall">Publish all ${nFiles} files</button><span class="pubnote"></span></div>`);
+  if (nFiles > 1 && !m.project) el.querySelector(".text").insertAdjacentHTML("beforeend", `<div class="puball"><button class="btn" type="button" data-cb="publishall">Publish all ${nFiles} files</button><span class="pubnote"></span></div>`);
   return el;
 }
 function renderThread() {
+  renderProject();
   thread.innerHTML = "";
   const msgs = current?.messages || [];
   welcome.hidden = msgs.length > 0;
@@ -824,6 +859,7 @@ $("runClose").onclick = () => { $("runner").hidden = true; $("runFrame").srcdoc 
 $("rerun").onclick = () => { $("runFrame").srcdoc = ""; setTimeout(() => ($("runFrame").srcdoc = lastRun), 30); };
 thread.addEventListener("click", async (e) => {
   const cb = e.target.closest("[data-cb]");
+  if (cb?.dataset.cb === "runproj") return runProject();
   if (cb?.dataset.cb === "publishall") return publishAll(cb, cb.closest(".turn-max"));
   if (cb) {
     const block = cb.closest(".codeblock"), code = block.querySelector("code").textContent;
@@ -937,7 +973,7 @@ async function respond(opts = {}) {
   try {
     const res = await fetch("/api/chat", {
       method: "POST", signal: ctl.signal, headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ messages: modelMessages(), mode: siteMode() ? "site" : codeMode() ? "code" : "chat", tier: TIERS[prefs.mode], brains: brainList(), memory, voice: !!opts.voice, site: siteMode() ? { repo: site.repo, paths: (site.tree || []).slice(0, 150) } : undefined }),
+      body: JSON.stringify({ messages: modelMessages(), mode: agentMode() ? "site" : codeMode() ? "code" : "chat", tier: TIERS[prefs.mode], brains: brainList(), memory, voice: !!opts.voice, site: projectMode() ? { project: proj().name, paths: Object.keys(proj().files).slice(0, 150) } : siteMode() ? { repo: site.repo, paths: (site.tree || []).slice(0, 150) } : undefined }),
     });
     if (!res.ok || !res.body) {
       let msg = "Max's cloud brain didn't answer. Try again.";
@@ -971,10 +1007,10 @@ async function respond(opts = {}) {
   const remembered = [...answer.matchAll(/^\s*REMEMBER:\s*(.+)$/gim)].map((m) => m[1]);
   if (remembered.length) addMemory(remembered);
   answer = hideNotes(answer);
-  const agent = !stopped && siteMode();
+  const agent = !stopped && agentMode();
   const web = !stopped && !agent && !opts?.voice ? parseWeb(answer) : null;
   const act = agent ? parseActions(answer) : null;
-  if (answer.trim()) current.messages.push({ role: "assistant", content: answer.trim(), model: usedModel, fallback: fallbackNote || undefined, ...(act || web ? { step: true } : {}) });
+  if (answer.trim()) current.messages.push({ role: "assistant", content: answer.trim(), model: usedModel, fallback: fallbackNote || undefined, ...(projectMode() ? { project: true } : {}), ...(act || web ? { step: true } : {}) });
   busy = false; ctl = null;
   renderThread(); saveChats(current); updateSend();
   if (act) return agentStep(act, opts);
@@ -1030,6 +1066,144 @@ async function siteFilesForSend() {
 }
 const codeMode = () => prefs.mode === "code" || prefs.mode === "codex";
 const siteMode = () => codeMode() && !!site && !site.paused; // Code edits the connected website unless paused
+/* Code projects: in Code and Codex with no website being edited, Max works on a set of files kept with the lesson. */
+const projectMode = () => codeMode() && !siteMode();
+const agentMode = () => siteMode() || projectMode();
+const PROJECT_LIMIT = 30000; // characters of project files sent with each question; past that Max opens what he needs
+function proj() { return (current.project ||= { name: (current.title && current.title !== "New lesson" ? current.title : "My project").slice(0, 40), files: {} }); }
+let projDraft = null; // Max's last try that didn't pass the checks yet: his fixes build on it
+function srcRead(path) { // the file Max is working on, from the website or the project
+  if (siteMode()) return ghRead(path);
+  const t = projDraft && path in projDraft ? projDraft[path] : proj().files[path];
+  return Promise.resolve(t == null ? null : { text: t });
+}
+async function srcSearch(q) {
+  if (siteMode()) return repoSearch(q);
+  const needle = q.toLowerCase(), hits = [];
+  for (const [p, t] of Object.entries(proj().files)) t.split("\n").forEach((ln, n) => { if (hits.length < 40 && ln.toLowerCase().includes(needle)) hits.push(`${p}:${n + 1}: ${ln.trim().slice(0, 160)}`); });
+  return hits;
+}
+// A page with its own CSS and JavaScript files put inside it, so it runs in the sandbox.
+// shortcut: plain <link> and <script src> only; JavaScript modules that import each other won't run, bundle them when that's needed.
+function bundle(files, page) {
+  const dir = page.includes("/") ? page.slice(0, page.lastIndexOf("/") + 1) : "";
+  const get = (href) => files[(dir + href.replace(/^\.\//, "")).replace(/[^/]+\/\.\.\//g, "")] ?? files[href.replace(/^\.?\//, "")];
+  return (files[page] || "")
+    .replace(/<link\b[^>]*href=["']([^"']+\.css)["'][^>]*>/gi, (m, href) => { const c = get(href); return c == null ? m : `<style>\n${c}\n</style>`; })
+    .replace(/<script\b([^>]*?)\s+src=["']([^"']+\.m?js)["']([^>]*)>\s*<\/script>/gi, (m, a, src, b) => { const c = get(src); return c == null ? m : `<script${a}${b}>\n${c.replace(/<\/script/gi, "<\\/script")}\n<\/script>`; });
+}
+const mainPage = (files) => ("index.html" in files ? "index.html" : Object.keys(files).find((p) => /\.html?$/i.test(p)));
+function runProject() {
+  const f = proj().files, page = mainPage(f);
+  if (page) return runCode("html", bundle(f, page));
+  const js = Object.keys(f).find((p) => /\.m?js$/i.test(p));
+  if (js) return runCode("js", f[js]);
+  projNote("There's nothing to run yet. Ask Max to make something.", true);
+}
+function projNote(t, bad) { const n = $("projNote"); n.hidden = !t; n.textContent = t || ""; n.classList.toggle("err", !!bad); }
+function renderProject() {
+  $("projBar").hidden = !projectMode();
+  if (!projectMode()) return;
+  const n = Object.keys(proj().files).length;
+  $("projLabel").textContent = `Project: ${proj().name} · ${n} file${n === 1 ? "" : "s"}`;
+}
+function projFilesForSend() {
+  const entries = Object.entries(proj().files);
+  if (entries.reduce((n, [, t]) => n + t.length, 0) > PROJECT_LIMIT) return []; // too big to send whole: Max opens files himself
+  return entries.map(([p, t]) => ({ id: Math.random().toString(36).slice(2), name: p, size: t.length, kind: "site", text: t, status: "in your project" }));
+}
+function renderProjList() {
+  const f = proj().files;
+  $("projList").innerHTML = Object.keys(f).sort().map((p) => `<div class="projrow"><b>${esc(p)}</b><small>${fmtSize(new Blob([f[p]]).size)}</small><button type="button" data-dl="${esc(p)}">Download</button><button type="button" data-del="${esc(p)}">Delete</button></div>`).join("")
+    || '<div class="none">No files yet. Ask Max to make something in Code or Codex.</div>';
+}
+$("projFiles").onclick = () => { $("projName").value = proj().name; renderProjList(); $("projDlg").hidden = false; };
+$("projName").oninput = (e) => { proj().name = e.target.value.trim().slice(0, 40) || "My project"; saveChats(current); renderProject(); };
+$("projList").addEventListener("click", (e) => {
+  const dl = e.target.closest("[data-dl]"), del = e.target.closest("[data-del]");
+  if (dl) { const p = dl.dataset.dl, a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([proj().files[p]], { type: mimeOf(p) })); a.download = p.split("/").pop(); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
+  if (del && confirm(`Delete ${del.dataset.del} from the project?`)) { delete proj().files[del.dataset.del]; saveChats(current); renderProjList(); renderProject(); }
+});
+$("projNew").onclick = () => { if (Object.keys(proj().files).length && !confirm("Start an empty project? The files in this one are removed from this lesson (copies you saved in Deluxe Drive stay).")) return; current.project = null; proj(); saveChats(current); renderProjList(); $("projName").value = proj().name; renderProject(); };
+$("projDone").onclick = () => { $("projDlg").hidden = true; };
+$("projRun").onclick = runProject;
+
+/* Deluxe Drive: save the project there, or open a folder from it as a project. */
+const DRIVE_SERVER = "https://deluxe-drive.deluxelordd.workers.dev";
+const driveId = (prefix) => `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+const mimeOf = (p) => ({ html: "text/html", htm: "text/html", css: "text/css", js: "text/javascript", mjs: "text/javascript", json: "application/json", md: "text/markdown", svg: "image/svg+xml", py: "text/x-python", txt: "text/plain" }[p.split(".").pop().toLowerCase()] || "text/plain");
+async function putNode(rec) { try { await D.data.put("node:" + rec.id, rec, { app: "drive" }); } catch (e) { if (e.status !== 409) throw e; } } // 409: that folder is already there
+const driveErr = (e) => (e.message === "Failed to fetch" || e.message === "Load failed" ? "Couldn't reach Deluxe Drive. Check your internet." : e.message || "Deluxe Drive didn't answer.");
+async function saveProjectToDrive() {
+  if (!signedIn()) return projNote("Sign in with Deluxe Main first (the button at the top).", true);
+  const files = Object.entries(proj().files);
+  if (!files.length) return projNote("The project is empty. Ask Max to make something first.", true);
+  const now = Date.now(), base = { ownerId: D.user().id, starred: false, trashed: false, trashedAt: null, createdAt: now, updatedAt: now };
+  $("projSave").disabled = true; projNote("Saving to Deluxe Drive…");
+  try {
+    await putNode({ ...base, id: "f_max_tutor", parentId: null, type: "folder", name: "Max Tutor" });
+    // Every save is a new folder: Max may add files to the drive but never change the ones already there.
+    const top = { ...base, id: driveId("f_max"), parentId: "f_max_tutor", type: "folder", name: `${proj().name} (${new Date(now).toLocaleString()})` };
+    await putNode(top);
+    const dirs = new Map();
+    const folderFor = async (path) => {
+      let parent = top.id, key = "";
+      for (const part of path.split("/").slice(0, -1)) {
+        key += part + "/";
+        if (!dirs.has(key)) { const d = { ...base, id: driveId("f_max"), parentId: parent, type: "folder", name: part }; await putNode(d); dirs.set(key, d.id); }
+        parent = dirs.get(key);
+      }
+      return parent;
+    };
+    for (const [path, text] of files) {
+      const id = driveId("n_max"), name = path.split("/").pop(), blob = new Blob([text], { type: mimeOf(path) });
+      const up = await fetch(DRIVE_SERVER + "/api/db/blobs/" + encodeURIComponent(id), { method: "PUT", headers: { Authorization: "Bearer " + D.token(), "Content-Type": blob.type, "X-Deluxe-Name": encodeURIComponent(name) }, body: blob });
+      if (!up.ok) throw new Error((await up.json().catch(() => ({}))).error || "Deluxe Drive didn't take the file.");
+      await putNode({ ...base, id, parentId: await folderFor(path), type: "file", name, mime: blob.type, size: blob.size });
+    }
+    projNote(`Saved ${files.length} file${files.length === 1 ? "" : "s"} to Deluxe Drive, in Max Tutor › ${top.name}.`);
+  } catch (e) { projNote(driveErr(e), true); }
+  $("projSave").disabled = false;
+}
+async function openFromDrive() {
+  if (!signedIn()) return projNote("Sign in with Deluxe Main first (the button at the top).", true);
+  projNote("Opening your Deluxe Drive…");
+  let nodes;
+  try { nodes = (await D.data.list({ prefix: "node:", app: "drive" })).map((i) => i.value).filter((n) => n && n.id && !n.trashed); }
+  catch (e) { return projNote(driveErr(e), true); }
+  projNote("");
+  const byId = new Map(nodes.map((n) => [n.id, n]));
+  const pathOf = (n) => { const out = []; for (let c = n, k = 0; c && k < 30; c = byId.get(c.parentId), k++) out.unshift(c.name); return out.join(" › "); };
+  const folders = nodes.filter((n) => n.type === "folder").sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)).slice(0, 100);
+  $("driveList").innerHTML = folders.map((f) => `<button type="button" data-id="${esc(f.id)}">${esc(pathOf(f))}</button>`).join("") || '<div class="none">There are no folders in your Deluxe Drive yet.</div>';
+  $("driveDlg").hidden = false;
+  $("driveList").onclick = async (e) => {
+    const b = e.target.closest("[data-id]"); if (!b) return;
+    if (Object.keys(proj().files).length && !confirm("Replace the files in this project with the ones from that folder?")) return;
+    $("driveDlg").hidden = true; projNote("Loading the files…");
+    const root = b.dataset.id, files = {};
+    let total = 0, skipped = 0;
+    const rel = (n) => { const out = []; let c = n; for (let k = 0; c && c.id !== root && k < 30; k++) { out.unshift(c.name); c = byId.get(c.parentId); } return c && c.id === root ? out.join("/") : null; };
+    try {
+      for (const n of nodes.filter((x) => x.type === "file")) {
+        const p = rel(n);
+        if (!p) continue;
+        if (!TEXTY.test(p) || (n.size || 0) > 200000 || total > 300000) { skipped++; continue; }
+        const r = await fetch(DRIVE_SERVER + "/api/db/blobs/" + encodeURIComponent(n.id), { headers: { Authorization: "Bearer " + D.token() } });
+        if (!r.ok) { skipped++; continue; }
+        const t = await r.text(); total += t.length; files[p] = t;
+      }
+    } catch (err) { return projNote(driveErr(err), true); }
+    const n = Object.keys(files).length;
+    if (!n) return projNote("That folder has no text or code files Max can open.", true);
+    current.project = { name: byId.get(root).name.replace(/\s*\([^)]*\)$/, "").slice(0, 40) || "My project", files };
+    saveChats(current); renderProject();
+    projNote(`Opened ${n} file${n === 1 ? "" : "s"}${skipped ? `; skipped ${skipped} (pictures, very big or other kinds of files)` : ""}.`);
+  };
+}
+$("driveCancel").onclick = () => { $("driveDlg").hidden = true; };
+$("projSave").onclick = saveProjectToDrive;
+$("projOpen").onclick = openFromDrive;
 function renderSite() {
   $("siteBtnText").textContent = site ? site.repo : "Connect a website";
   $("siteBar").hidden = !(site && codeMode());
@@ -1303,7 +1477,7 @@ async function agentStep(act, opts) {
   const files = [], notes = [], tell = [];
   for (const { path, from, to } of act.reads) {
     try {
-      const f = await ghRead(path);
+      const f = await srcRead(path);
       if (!f) { notes.push(`${path}: no such file`); tell.push(`${path} does not exist. Use an exact path from the file list.`); continue; }
       const lines = f.text.split("\n"), N = lines.length;
       let name = path, text = f.text;
@@ -1318,7 +1492,7 @@ async function agentStep(act, opts) {
     } catch (e) { notes.push(`${path}: ${e.message}`); tell.push(`${path} could not be opened.`); }
   }
   for (const q of act.searches) {
-    try { const hits = await repoSearch(q); notes.push(`searched "${q}": ${hits.length}${hits.length === 40 ? "+" : ""} matches`); tell.push(`Search results for "${q}" (file:line: text):\n` + (hits.join("\n") || "no matches")); }
+    try { const hits = await srcSearch(q); notes.push(`searched "${q}": ${hits.length}${hits.length === 40 ? "+" : ""} matches`); tell.push(`Search results for "${q}" (file:line: text):\n` + (hits.join("\n") || "no matches")); }
     catch (e) { notes.push(`search "${q}" failed`); tell.push(`The search for "${q}" failed.`); }
   }
   const last = steps >= 8;
@@ -1360,7 +1534,7 @@ async function resolveBlocks(blocks) { // -> [{ path, cur, content, errors, whol
   const out = new Map();
   for (const b of blocks) {
     let r = out.get(b.path);
-    if (!r) { const cur = await ghRead(b.path); r = { path: b.path, cur, content: cur ? cur.text : null, errors: [], whole: false }; out.set(b.path, r); }
+    if (!r) { const cur = await srcRead(b.path); r = { path: b.path, cur, content: cur ? cur.text : null, errors: [], whole: false }; out.set(b.path, r); }
     if (b.kind === "file") { r.content = b.body.endsWith("\n") ? b.body : b.body + "\n"; r.whole = true; continue; }
     if (r.content == null) { r.errors.push("the file does not exist, so it can't be edited. Create it with a file block"); continue; }
     const hunks = parseHunks(b.body);
@@ -1411,21 +1585,29 @@ async function trialCheck(opts) {
 async function checkWork(opts) {
   const msg = current.messages[current.messages.length - 1], round = opts.fix || 0;
   const blocks = parseBlocks(msg.content);
-  if (!blocks.length) return msg.content;
+  if (!blocks.length) return projectMode() ? trialCheck(opts) : msg.content; // plain code blocks: run them like before
   const bad = blocks.find((b) => !/^[\w@()+ .\/-]+$/.test(b.path) || b.path.includes(".."));
-  let problems = [], ranOne = false;
+  let problems = [], ranOne = false, list = [];
   try {
     if (bad) problems.push(`"${bad.path}" is not a usable file path`);
-    else for (const r of await resolveBlocks(blocks)) {
+    else for (const r of (list = await resolveBlocks(blocks))) {
       r.errors.forEach((e) => problems.push(`${r.path}: ${e}`));
       if (r.content == null || r.errors.length) continue;
       const s = syntaxProblem(r.path, r.content); if (s) problems.push(`${r.path}: ${s}`);
-      if (!s && !ranOne && /\.html?$/i.test(r.path)) { ranOne = true; (await trialRun(r.content, true)).forEach((e) => problems.push(`${r.path}: when the page runs it throws: ${e}`)); }
+      if (!s && !ranOne && /\.html?$/i.test(r.path)) { ranOne = true; (await trialRun(projectMode() ? bundle({ ...proj().files, ...projDraft, ...Object.fromEntries(list.filter((x) => x.content != null).map((x) => [x.path, x.content])) }, r.path) : r.content, true)).forEach((e) => problems.push(`${r.path}: when the page runs it throws: ${e}`)); }
       if (round === 0 && r.whole && r.cur && r.content.length < r.cur.text.length * 0.5) problems.push(`${r.path}: your version has ${r.content.split("\n").length} lines but the real file has ${r.cur.text.split("\n").length}. You left parts out. Give the complete file, or better, change it with an edit block`);
     }
   } catch { return msg.content; } // couldn't reach GitHub: show the answer unchecked
-  if (!problems.length) { msg.checked = true; renderThread(); saveChats(current); return msg.content; }
-  if (round >= 2) { msg.problems = problems; renderThread(); saveChats(current); return msg.content; }
+  if (!problems.length) {
+    msg.checked = true;
+    if (projectMode()) {
+      const changed = { ...projDraft, ...Object.fromEntries(list.filter((r) => r.content != null).map((r) => [r.path, r.content])) };
+      Object.assign(proj().files, changed); msg.applied = Object.keys(changed); projDraft = null;
+    }
+    renderThread(); saveChats(current); return msg.content;
+  }
+  if (round >= 2) { msg.problems = problems; projDraft = null; renderThread(); saveChats(current); return msg.content; }
+  if (projectMode()) projDraft = { ...projDraft, ...Object.fromEntries(list.filter((r) => r.content != null).map((r) => [r.path, r.content])) };
   msg.step = true; // hide the faulty try; Max still sees it
   current.messages.push({ role: "user", auto: true, check: true, files: [], notes: problems,
     content: "I checked your change before showing it to the student and found problems:\n- " + problems.join("\n- ") + "\nFix them. If a FIND text did not match, open that part of the file again with READ and copy the lines exactly. Then give ALL your file and edit blocks again, corrected." });
@@ -1610,6 +1792,7 @@ input.addEventListener("input", () => { autosize(); updateSend(); });
 input.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing && matchMedia("(pointer: fine)").matches) { e.preventDefault(); send(input.value); } });
 $("composer").addEventListener("submit", (e) => { e.preventDefault(); if (busy) ctl?.abort(); else submit(input.value); });
 async function submit(text) {
+  if (projectMode()) { projDraft = null; return text.trim() ? send(text, { files: projFilesForSend() }) : undefined; }
   if (!siteMode()) return send(text);
   if (!site) return openSiteDlg();
   if (!text.trim()) return;
@@ -1623,7 +1806,7 @@ function setMode(m) {
   prefs.mode = m; savePrefs();
   document.querySelectorAll(".modes button").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.mode === m)));
   $("modeTag").textContent = MODES[m].label;
-  renderSite();
+  renderSite(); renderProject();
 }
 document.querySelector(".modes").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setMode(b.dataset.mode); });
 $("modeTag").title = "Tap to switch: Haiku, Sonnet, Opus, Ultra, Code, Codex";
