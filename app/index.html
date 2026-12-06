@@ -657,7 +657,7 @@ async function extract(file, kind, onNote) {
   if (kind === "image") {
     onNote("Reading the text in the picture…");
     await loadScript(TESSERACT);
-    const r = await window.Tesseract.recognize(file, "eng", { logger: (m) => { if (m.status === "recognizing text") onNote(`Reading the picture… ${Math.round(m.progress * 100)}%`); } });
+    const r = await window.Tesseract.recognize(await photoCanvas(file, 2000), "eng", { logger: (m) => { if (m.status === "recognizing text") onNote(`Reading the picture… ${Math.round(m.progress * 100)}%`); } });
     const t = (r.data.text || "").trim();
     if (!t) throw new Error("no readable text found in this picture");
     return t;
@@ -666,14 +666,16 @@ async function extract(file, kind, onNote) {
   if (/\u0000/.test(t.slice(0, 2000))) throw new Error("Max can't read this kind of file");
   return t;
 }
-function thumbOf(file) {
-  return new Promise((res) => {
+// Draws a photo onto a canvas: the browser applies the phone's rotation here, and big photos shrink to `max` pixels.
+function photoCanvas(file, max) {
+  return new Promise((res, rej) => {
     const img = new Image(), url = URL.createObjectURL(file);
-    img.onload = () => { const c = document.createElement("canvas"); const s = 64 / Math.max(img.width, img.height); c.width = img.width * s; c.height = img.height * s; c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); res(c.toDataURL("image/jpeg", .7)); };
-    img.onerror = () => { URL.revokeObjectURL(url); res(""); };
+    img.onload = () => { const k = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement("canvas"); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); res(c); };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error("can't open this picture")); };
     img.src = url;
   });
 }
+const thumbOf = (file) => photoCanvas(file, 640).then((c) => c.toDataURL("image/jpeg", .82), () => "");
 async function addFiles(list) {
   for (const file of list) {
     const f = { id: Math.random().toString(36).slice(2), name: file.name || "pasted-image.png", size: file.size, kind: kindOf(file), text: "", thumb: "", status: "Reading…", error: false };
