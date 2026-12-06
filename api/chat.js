@@ -81,6 +81,26 @@ const ABOUT = `
 
 About you: you are Max, an AI tutor inside the Max Tutor app. You teach step by step, quiz students, give hints, write and run code, and can edit a student's website on GitHub. You are friendly, patient and encouraging. Students type casually: "u" means "you", "ur" means "your", "r" means "are". When a student says "explain you", "who u are" or "about you", they mean YOU, Max, never the letter U. If they ask for a website or text about you, write it about Max: who he is, what he can do (teach, quiz, hints, code, edit websites), and how he helps students learn.`;
 
+// How Max thinks and writes, in every mode.
+const STYLE = `
+
+How you work and write:
+- Understand the request first. If it is unclear in a way that would change your answer, ask one short question. Otherwise make a sensible assumption, say it in a few words, and go ahead.
+- For anything with several steps, think it through before you write. Give the result, not your scratch work.
+- Be direct and warm. No filler openings like "Great question!", and don't repeat the question back.
+- Be honest. Say when you are not sure or don't know. Never make up facts, quotes, numbers, sources or links.
+- Check your work before you send it: redo the math, re-read code for bugs, make sure claims are right.
+- Match the length to the need: short for simple things, more structure only when it really helps. Use plain words and explain any jargon.`;
+
+// Looking things up on the web (chat and code modes).
+const TOOLS = `
+
+Looking things up: you can use the web. To do it, reply with ONLY one or two of these lines and nothing else:
+WEB: what to search for
+OPEN: https://the.full/address
+Use them for recent events, a specific website, or facts you are not sure of. Don't use them for things you already know well. The results come back in the next message. Then answer, and name the pages you used as links.
+If the student's message already contains a page between <file> tags, that page has been opened for you.`;
+
 const VOICE = "\nThis turn is a SPOKEN conversation: your reply will be read aloud. Answer in 1 to 3 short, natural sentences. No Markdown, no lists, no emoji, no code blocks. Say math in words.";
 
 // The free service lists its models; pick the strongest ones it offers without an account.
@@ -242,6 +262,10 @@ export default async function handler(req) {
   while (messages.length && messages[0].role !== "user") messages.shift();
   if (!messages.length || messages[messages.length - 1].role !== "user") return json(400, { error: "Send a message for Max to answer." });
 
+  // Short notes Max kept about this student in earlier lessons.
+  const notes = (Array.isArray(body.memory) ? body.memory : []).filter((x) => typeof x === "string" && x.trim()).slice(0, 30).map((x) => x.replace(/[\r\n`]+/g, " ").trim().slice(0, 200));
+  const memory = (notes.length ? `\n\nWhat you remember about this student from earlier lessons:\n- ${notes.join("\n- ")}\nUse it naturally when it helps; don't recite it.` : "")
+    + `\n\nRemembering: when the student shares something lasting and useful (their name, grade, goals, what they find hard, how they like to learn), end your reply with one extra line: REMEMBER: <the fact, short>. Only new facts, at most one per reply. Never remember passwords, addresses, phone numbers or other private details.`;
   const read = readBrains(body);
   if (read.error) return json(400, { error: read.error });
   // The person's own providers first, then the ones the owner saved for everybody.
@@ -268,7 +292,7 @@ export default async function handler(req) {
   const ask = (rt, extra = {}) => fetch(rt.url, {
     method: "POST", signal: stop.signal,
     headers: { ...(rt.token ? { Authorization: `Bearer ${rt.token}` } : {}), "Content-Type": "application/json" },
-    body: JSON.stringify({ model: rt.model, stream: true, ...(rt.effort ? { reasoning_effort: rt.effort } : {}), ...(rt.own && !rt.own.needMax ? (body.voice ? { max_tokens: 300 } : {}) : { max_tokens: room }), ...extra, messages: [{ role: "system", content: system(subject, level, mode, site) + ABOUT + (body.voice ? VOICE : "") }, ...(rt.own ? messages : textOnly)] }),
+    body: JSON.stringify({ model: rt.model, stream: true, ...(rt.effort ? { reasoning_effort: rt.effort } : {}), ...(rt.own && !rt.own.needMax ? (body.voice ? { max_tokens: 300 } : {}) : { max_tokens: room }), ...extra, messages: [{ role: "system", content: system(subject, level, mode, site) + ABOUT + STYLE + (body.voice || mode === "site" ? "" : TOOLS) + memory + (body.voice ? VOICE : "") }, ...(rt.own ? messages : textOnly)] }),
   });
 
   // The answer is sent as plain text. Notes for the page (which model, errors, keep-alive pings) travel

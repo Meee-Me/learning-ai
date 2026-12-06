@@ -9,37 +9,38 @@
 <link rel="icon" href="https://deluxe-main.vercel.app/icons/max.svg">
 <link rel="apple-touch-icon" href="https://deluxe-main.vercel.app/icons/max-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700&family=JetBrains+Mono:wght@400&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700&family=JetBrains+Mono:wght@400&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
 <style>
 /* Layout: chat app — collapsible chat-history sidebar, centered conversation column, composer docked at the bottom */
 :root {
-  --bg: #f6f8fc;
-  --side: #eceff6;
+  --bg: #f8f7f3;
+  --side: #f1efe8;
   --surface: #ffffff;
-  --ink: #18223a;
-  --muted: #5d6a85;
-  --line: #dbe1ec;
-  --hover: #e2e7f1;
-  --accent: #2f6bff;
+  --ink: #1f1d1a;
+  --muted: #6e6a61;
+  --line: #e6e2d8;
+  --hover: #ece9e0;
+  --accent: #c15f3c;
   --accent-ink: #ffffff;
-  --you: #e6ecf8;
-  --chalk: #ffcf4a;
-  --danger: #c2413b;
+  --you: #efece4;
+  --chalk: #e8b44a;
+  --danger: #b4382f;
   --font-display: "Fredoka", "Nunito Sans", system-ui, sans-serif;
   --font-body: "Nunito Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-answer: "Source Serif 4", Georgia, "Times New Roman", serif;
   --font-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
-  --shadow: 0 1px 2px rgb(20 30 60 / .06), 0 6px 24px rgb(20 30 60 / .07);
+  --shadow: 0 1px 2px rgb(40 30 20 / .05), 0 6px 24px rgb(40 30 20 / .06);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #12161f; --side: #0d1017; --surface: #1b2130; --ink: #e8ecf5; --muted: #98a3bb; --line: #2a3243;
-    --hover: #222a3b; --accent: #6f98ff; --accent-ink: #0d1017; --you: #222b3e; --chalk: #ffd666; --danger: #ff7b72;
+    --bg: #262624; --side: #1f1e1d; --surface: #30302e; --ink: #eeece6; --muted: #a8a49a; --line: #3d3c38;
+    --hover: #383733; --accent: #d97757; --accent-ink: #1f1e1d; --you: #3a3936; --chalk: #e8b44a; --danger: #ff8a80;
     --shadow: 0 1px 2px rgb(0 0 0 / .3), 0 6px 24px rgb(0 0 0 / .25); color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --bg: #12161f; --side: #0d1017; --surface: #1b2130; --ink: #e8ecf5; --muted: #98a3bb; --line: #2a3243;
-  --hover: #222a3b; --accent: #6f98ff; --accent-ink: #0d1017; --you: #222b3e; --chalk: #ffd666; --danger: #ff7b72;
+  --bg: #262624; --side: #1f1e1d; --surface: #30302e; --ink: #eeece6; --muted: #a8a49a; --line: #3d3c38;
+  --hover: #383733; --accent: #d97757; --accent-ink: #1f1e1d; --you: #3a3936; --chalk: #e8b44a; --danger: #ff8a80;
   --shadow: 0 1px 2px rgb(0 0 0 / .3), 0 6px 24px rgb(0 0 0 / .25); color-scheme: dark;
 }
 * { box-sizing: border-box; }
@@ -103,7 +104,7 @@ main { flex: 1; min-width: 0; display: flex; flex-direction: column; position: r
 .popover .hint { font-size: 12px; color: var(--muted); margin: 0; }
 
 .scroller { flex: 1; overflow-y: auto; min-height: 0; }
-.column { max-width: 760px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.column { max-width: 780px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
 .thread { display: flex; flex-direction: column; gap: 22px; padding-block: 12px 24px; }
 
 .welcome { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; padding-top: 8vh; }
@@ -192,6 +193,10 @@ main { flex: 1; min-width: 0; display: flex; flex-direction: column; position: r
 .actions .brain.ok { color: #2fa36b; }
 .warnbox { border: 1px solid var(--danger); color: var(--danger); border-radius: 10px; padding: 8px 12px; font-size: 13px; }
 .fbnote { margin-top: 4px; font-size: 12.5px; color: var(--muted); overflow-wrap: anywhere; }
+.turn-max .body .text { font-family: var(--font-answer); font-size: 16.5px; line-height: 1.7; }
+.turn-max .body .text code, .turn-max .body .text pre { font-family: var(--font-mono); }
+.memrow { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--line); padding: 6px 0; font-size: 14px; }
+.memrow span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .stepline { font-size: 13px; color: var(--muted); padding-left: 40px; margin-block: -10px; overflow-wrap: anywhere; }
 .puball { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
 .puball .pubnote { border: 0; padding: 0; flex: 1; min-width: 200px; }
@@ -320,6 +325,7 @@ main { flex: 1; min-width: 0; display: flex; flex-direction: column; position: r
     </div>
     <div class="popover" id="popover" hidden>
       <button class="btn ghost brainbtn" id="brainBtn" type="button">Max's brain: free AI</button>
+      <button class="btn ghost brainbtn" id="memBtn" type="button">Max's memory (0)</button>
     </div>
 
     <div class="scroller" id="scroller">
@@ -466,6 +472,14 @@ main { flex: 1; min-width: 0; display: flex; flex-direction: column; position: r
         <div class="dlgrow"><span class="grow"></span><button class="btn" id="brainDone" type="button">Done</button></div>
       </div>
     </div>
+    <div class="modal" id="memDlg" hidden>
+      <div class="dlg">
+        <h2>What Max remembers</h2>
+        <p>Short notes Max keeps about you so he doesn't have to ask again. They stay in this browser, and in your Deluxe account when you're signed in.</p>
+        <div id="memList"></div>
+        <div class="dlgrow"><button class="btn ghost danger" id="memClear" type="button">Forget everything</button><span class="grow"></span><button class="btn" id="memDone" type="button">Done</button></div>
+      </div>
+    </div>
     <div class="modal" id="pickDlg" hidden>
       <div class="dlg">
         <h2>Files Max can see</h2>
@@ -570,7 +584,8 @@ function cloudPrefs() {
 async function cloudLoad() {
   if (!signedIn()) return;
   try {
-    const [items, p] = await Promise.all([D.data.list({ prefix: "chat/", limit: 200 }), D.data.get("prefs")]);
+    const [items, p, mem] = await Promise.all([D.data.list({ prefix: "chat/", limit: 200 }), D.data.get("prefs"), D.data.get("memory")]);
+    if (Array.isArray(mem)) addMemory(mem);
     const remote = items.map((it) => it.value).filter((c) => c && c.id && Array.isArray(c.messages));
     const byId = new Map(remote.map((c) => [c.id, c]));
     const toUpload = [];
@@ -583,6 +598,7 @@ async function cloudLoad() {
     if (current && !chats.includes(current)) current = chats.find((c) => c.id === current.id) || current;
     store.set("max.chats", chats);
     synced = true;
+    if (memory.length) D.data.put("memory", memory).catch(() => {});
     toUpload.forEach(cloudSave);
     if (!busy) { renderHistory(); renderThread(); }
   } catch (e) { console.warn("Deluxe sync:", e.message); }
@@ -590,7 +606,7 @@ async function cloudLoad() {
 
 /* ---------- markdown ---------- */
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-const inline = (s) => s.replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>").replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<em>$2</em>");
+const inline = (s) => s.replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\[([^\]]+)\]\((https?:\/\/[^\s)"'<>]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>').replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>").replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<em>$2</em>");
 function md(src) {
   let html = "";
   const parts = esc(src).split(/```/);
@@ -699,7 +715,7 @@ async function addFiles(list) {
   }
 }
 function chipHTML(f, removable) {
-  const icon = f.thumb ? `<img src="${f.thumb}" alt="">` : esc(ext(f.name).slice(0, 4) || "file");
+  const icon = f.thumb ? `<img src="${f.thumb}" alt="">` : f.kind === "page" || f.kind === "web" ? "web" : esc(ext(f.name).slice(0, 4) || "file");
   return `<div class="chip" data-id="${f.id}"><div class="ficon">${icon}</div><div class="meta"><b title="${esc(f.name)}">${esc(f.name)}</b><span class="${f.error ? "err" : ""}">${esc(f.status || fmtSize(f.size))}</span></div>${removable ? `<button class="iconbtn x" type="button" aria-label="Remove ${esc(f.name)}"><svg><use href="#i-x"/></svg></button>` : ""}</div>`;
 }
 function renderPending() {
@@ -727,7 +743,7 @@ function renderMessage(m, i) {
   if (m.auto) {
     const el = document.createElement("div"); el.className = "stepline";
     const names = (m.files || []).map((f) => f.name);
-    el.textContent = m.check ? "🔎 Max tested his change and is fixing: " + (m.notes || []).join(" · ")
+    el.textContent = m.web ? "🌐 Max " + ((m.notes || []).join(" · ") || "looked on the web") : m.check ? "🔎 Max tested his change and is fixing: " + (m.notes || []).join(" · ")
       : (names.length ? "📂 Max opened " + names.join(", ") + (m.notes?.length ? " · " : "") : "🔎 Max ") + ((m.notes || []).join(" · ") || (names.length ? "" : "looked around"));
     return el;
   }
@@ -807,6 +823,44 @@ thread.addEventListener("click", async (e) => {
   }
 });
 
+/* ---------- the web: open links and search ---------- */
+const hideNotes = (t) => t.replace(/^\s*REMEMBER:.*$/gim, "").replace(/\n{3,}/g, "\n\n").trimEnd();
+const webApi = (body) => fetch("/api/web", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+  .then(async (r) => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || "The web lookup failed."); return j; });
+const webFile = (name, text, kind = "web") => ({ id: Math.random().toString(36).slice(2), name, size: text.length, kind, text, status: "from the web" });
+async function openPage(url, kind) {
+  const p = await webApi({ action: "open", url });
+  return webFile(p.url, `${p.title ? p.title + "\n" : ""}${p.text}${p.cut ? "\n[The page is longer; only the first part is shown.]" : ""}`, kind);
+}
+async function searchWeb(q) {
+  const { results } = await webApi({ action: "search", q });
+  return webFile(`search: ${q}`, results.length ? results.map((r, i) => `${i + 1}. ${r.title}\n${r.url}\n${r.snippet}`).join("\n\n") : "No results.");
+}
+// Max asks with lines like "WEB: tallest tree" and "OPEN: https://…".
+function parseWeb(answer) {
+  const searches = [], opens = [];
+  for (const m of answer.matchAll(/^\s*(?:[-*]\s*)?(WEB|OPEN):\s*(.+)$/gim)) {
+    const v = m[2].trim().replace(/^[`'"<]+|[`'">]+$/g, "");
+    if (m[1].toUpperCase() === "OPEN") { if (/^https?:\/\//i.test(v) && opens.length < 2) opens.push(v); }
+    else if (v && searches.length < 2) searches.push(v);
+  }
+  if (!searches.length && !opens.length) return null;
+  // Only when the reply is mostly these lines, so a normal answer that happens to say "WEB:" isn't taken as a request.
+  return answer.replace(/^\s*(?:[-*]\s*)?(WEB|OPEN):.*$/gim, "").trim().length < 200 ? { searches, opens } : null;
+}
+async function webStep(act, opts) {
+  const round = (opts.web || 0) + 1;
+  busy = true; updateSend();
+  const files = [], notes = [];
+  for (const q of act.searches) { try { files.push(await searchWeb(q)); notes.push(`searched "${q}"`); } catch (e) { notes.push(`search "${q}" failed: ${e.message}`); } }
+  for (const u of act.opens) { try { files.push(await openPage(u)); notes.push(`opened ${u}`); } catch (e) { notes.push(`couldn't open ${u}: ${e.message}`); } }
+  current.messages.push({ role: "user", auto: true, web: true, files, notes,
+    content: (files.length ? "Here is what came back from the web." : "The web lookup didn't work.") +
+      (round >= 3 ? " You can't look anything else up now: answer with what you have, and say what you couldn't find." : " Answer the student now if you can, and name the pages you used. Look up more only if you really need to.") });
+  busy = false; renderThread(); saveChats(current);
+  return respond({ ...opts, web: round });
+}
+
 /* ---------- chat flow ---------- */
 function newChat() {
   current = { id: Date.now().toString(36), title: "New lesson", messages: [], created: Date.now() };
@@ -826,7 +880,7 @@ function modelMessages() {
   return msgs.map((m, i) => {
     if (m.role !== "user" || !m.files?.length) return { role: m.role, content: m.content };
     // Website files are read fresh for every request, so copies from older requests are left out.
-    const docs = m.files.filter((f) => f.text && (f.kind !== "site" || i >= task)).map((f) => `<file name="${f.name}">\n${f.text}\n</file>`).join("\n\n");
+    const docs = m.files.filter((f) => f.text && (!["site", "web"].includes(f.kind) || i >= task)).map((f) => `<file name="${f.name}">\n${f.text}\n</file>`).join("\n\n");
     const text = `${docs}\n\n${m.content || "Please help me understand this file."}`;
     const pics = i === newest ? m.files.filter((f) => f.image).slice(0, 2) : [];
     return { role: "user", content: pics.length ? [{ type: "text", text }, ...pics.map((f) => ({ type: "image_url", image_url: { url: f.image } }))] : text };
@@ -837,6 +891,13 @@ async function send(text, opts) {
   const files = [...(opts?.files || []), ...pending.filter((f) => f.text).map(({ id, name, size, kind, text, thumb, image, status, cut }) => ({ id, name, size, kind, text, thumb, image, status, cut }))];
   if (busy || (!text && !files.length)) return;
   if (pending.some((f) => !f.error && !f.text)) { setStatus("Wait a moment, Max is still reading your file."); return; }
+  // Links in the message are opened so Max can read the page.
+  const links = [...text.matchAll(/https?:\/\/[^\s<>"'`)\]]+/g)].map((m) => m[0].replace(/[.,!?;:]+$/, "")).slice(0, 2);
+  if (links.length) {
+    busy = true; updateSend(); setStatus("Opening the link…");
+    for (const u of links) { try { files.push(await openPage(u, "page")); } catch (e) { files.push(webFile(u, `(This page couldn't be opened: ${e.message})`, "page")); } }
+    busy = false; setStatus("");
+  }
   chats = [current, ...chats.filter((c) => c !== current)];
   if (current.messages.length === 0) current.title = (text || files[0]?.name || "New lesson").slice(0, 48);
   current.messages.push({ role: "user", content: text, files });
@@ -855,7 +916,7 @@ async function respond(opts = {}) {
   try {
     const res = await fetch("/api/chat", {
       method: "POST", signal: ctl.signal, headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ messages: modelMessages(), mode: siteMode() ? "site" : codeMode() ? "code" : "chat", tier: TIERS[prefs.mode], brains: brainList(), voice: !!opts.voice, site: siteMode() ? { repo: site.repo, paths: (site.tree || []).slice(0, 150) } : undefined }),
+      body: JSON.stringify({ messages: modelMessages(), mode: siteMode() ? "site" : codeMode() ? "code" : "chat", tier: TIERS[prefs.mode], brains: brainList(), memory, voice: !!opts.voice, site: siteMode() ? { repo: site.repo, paths: (site.tree || []).slice(0, 150) } : undefined }),
     });
     if (!res.ok || !res.body) {
       let msg = "Max's cloud brain didn't answer. Try again.";
@@ -875,9 +936,9 @@ async function respond(opts = {}) {
       if (text === answer) continue;
       answer = text;
       const near = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 120;
-      out.innerHTML = md(answer);
+      out.innerHTML = md(hideNotes(answer));
       if (near) scroller.scrollTop = scroller.scrollHeight;
-      opts.onText?.(answer);
+      opts.onText?.(hideNotes(answer));
     }
     if (serverError) { if (!answer.trim()) throw new Error(serverError); setStatus(serverError); }
     if (!answer.trim() && !ctl.signal.aborted) throw new Error("Max didn't say anything. Try again.");
@@ -886,12 +947,17 @@ async function respond(opts = {}) {
     if (e.name !== "AbortError") { const shown = /failed to fetch|load failed|network/i.test(msg) ? (answer.trim() ? "Max got cut off before he finished. Ask him to continue." : "Max couldn't reach his server. Check your internet and try again.") : msg; setStatus(shown); opts.onError?.(shown); }
   }
   const stopped = !!ctl?.signal.aborted;
+  const remembered = [...answer.matchAll(/^\s*REMEMBER:\s*(.+)$/gim)].map((m) => m[1]);
+  if (remembered.length) addMemory(remembered);
+  answer = hideNotes(answer);
   const agent = !stopped && siteMode();
+  const web = !stopped && !agent && !opts?.voice ? parseWeb(answer) : null;
   const act = agent ? parseActions(answer) : null;
-  if (answer.trim()) current.messages.push({ role: "assistant", content: answer.trim(), model: usedModel, fallback: fallbackNote || undefined, ...(act ? { step: true } : {}) });
+  if (answer.trim()) current.messages.push({ role: "assistant", content: answer.trim(), model: usedModel, fallback: fallbackNote || undefined, ...(act || web ? { step: true } : {}) });
   busy = false; ctl = null;
   renderThread(); saveChats(current); updateSend();
   if (act) return agentStep(act, opts);
+  if (web) return webStep(web, opts);
   if (agent && answer.trim()) return checkWork(opts);
   if (!stopped && codeMode() && !siteMode() && !opts?.voice && answer.trim()) return trialCheck(opts);
   return answer.trim();
@@ -1609,6 +1675,24 @@ $("brainRows").addEventListener("click", async (e) => {
 $("brainBtn").onclick = () => { pop.hidden = true; brainRender(); $("brainDlg").hidden = false; };
 $("brainDone").onclick = () => { $("brainDlg").hidden = true; brainLabel(); };
 brainLabel();
+
+/* ---------- memory: short notes Max keeps about the student ---------- */
+let memory = store.get("max.memory", []);
+function saveMemory() { store.set("max.memory", memory); if (signedIn() && synced) D.data.put("memory", memory).catch(() => {}); memLabel(); }
+function addMemory(list) {
+  for (const raw of list) { const t = String(raw).replace(/\s+/g, " ").trim().slice(0, 160); if (t && !memory.some((m) => m.toLowerCase() === t.toLowerCase())) memory.push(t); }
+  memory = memory.slice(-30); saveMemory();
+}
+function memLabel() { $("memBtn").textContent = `Max's memory (${memory.length})`; }
+function memRender() {
+  $("memList").innerHTML = memory.length ? memory.map((m, i) => `<div class="memrow"><span>${esc(m)}</span><button class="iconbtn" type="button" data-i="${i}" aria-label="Forget this">${svg("x")}</button></div>`).join("")
+    : '<p class="hint">Nothing yet. When you tell Max something lasting, like your name or what you find hard, he notes it here.</p>';
+}
+$("memBtn").onclick = () => { pop.hidden = true; memRender(); $("memDlg").hidden = false; };
+$("memList").addEventListener("click", (e) => { const b = e.target.closest("[data-i]"); if (!b) return; memory.splice(+b.dataset.i, 1); saveMemory(); memRender(); });
+$("memClear").onclick = () => { memory = []; saveMemory(); memRender(); };
+$("memDone").onclick = () => { $("memDlg").hidden = true; };
+memLabel();
 
 const isPhone = () => matchMedia("(max-width: 820px)").matches;
 function closeSideOnPhone() { shell.classList.remove("side-open"); }

@@ -15,6 +15,13 @@ or out of credit. A provider that isn't connected is simply skipped. Keys are sa
 
 ## Features
 
+- **Web**: Max opens links you paste and can search the web (DuckDuckGo, with Wikipedia as a backup)
+  through `api/web.js`. Only public addresses; private and local ones are refused.
+- **Memory**: when you share something lasting (your name, goals, what you find hard) Max keeps a
+  short note. See and delete them in settings → Max's memory. Synced to your Deluxe account when signed in.
+- **Checks his work**: code he writes is run in a hidden sandbox first, and errors are fixed before you see it.
+- **Photos**: sent to models that can see pictures; otherwise the text read from them is used.
+
 - Chat layout with a sidebar of past lessons, new lesson, copy and try-again buttons.
 - **Attach files** with the paperclip, drag and drop, or paste: PDF, Word (.docx), text, Markdown, CSV,
   code files, and pictures of text (read with OCR).
