@@ -294,13 +294,12 @@ export default async function handler(req) {
   // How big a brain the student asked for: Haiku (light), Sonnet (standard) or Ultra (heavy). Code is always heavy.
   const tier = body.voice ? "light" : mode === "code" || mode === "site" ? (body.tier === "best" ? "best" : "heavy") : { light: "light", standard: "standard", high: "high", heavy: "heavy" }[body.tier] || "standard";
   const hard = mode === "code" || mode === "site" || tier === "heavy" || tier === "best";
-  // Which provider answers first for each size. AI/ML API (when it has credit) or else Mistral runs Haiku, Sonnet,
-  // Opus and Codex, and Groq runs Ultra and Code. Anything else you connected, and finally the free AI, follows as a
-  // backup. A provider that isn't connected, or has no credit, is simply skipped.
+  // Claude answers everything when a Claude key is set (the owner's or the student's), picking the Claude model by mode.
+  // Without one: AI/ML API or else Mistral runs Haiku, Sonnet, Opus and Codex, and Groq runs Ultra and Code.
+  // The others, and finally the free AI, are only a backup for when Claude fails (no credit, down for a moment).
   const lower = ["aimlapi", "mistral", "openrouter"];
   const prefer = { light: lower, standard: lower, high: lower, heavy: ["groq"], best: ["aimlapi", "openrouter", "mistral"] }[tier];
-  // Claude is the strongest brain, so a Claude key (the owner's or the student's) answers first in every mode.
-  const rankOf = (b) => (b.id === "custom" ? 0 : b.id === "anthropic" ? 0.5 : prefer.includes(b.id) ? 1 + prefer.indexOf(b.id) : 9);
+  const rankOf = (b) => (b.id === "anthropic" ? 0 : b.id === "custom" ? 0.5 : prefer.includes(b.id) ? 1 + prefer.indexOf(b.id) : 9);
   brains.sort((x, y) => rankOf(x) - rankOf(y));
   const stop = new AbortController();
   req.signal?.addEventListener("abort", () => stop.abort());
