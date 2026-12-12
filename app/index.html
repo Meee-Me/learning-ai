@@ -5,6 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="description" content="Max, a free AI tutor. Teaches step by step, quizzes you, and reads your files.">
 <title>Max Tutor</title>
+<script>
+// If Max's own code breaks (often only on one browser), show why on screen so it can be fixed.
+(function () {
+  function show(msg) {
+    var el = document.getElementById("maxBroke");
+    if (!el) { el = document.createElement("div"); el.id = "maxBroke"; el.setAttribute("role", "alert"); el.style.cssText = "position:fixed;left:12px;right:12px;bottom:12px;z-index:2147483001;background:#d6264f;color:#fff;font:14px/1.4 system-ui,sans-serif;padding:10px 12px;border-radius:12px;white-space:pre-wrap"; (document.body || document.documentElement).appendChild(el); }
+    el.textContent = "Max hit an error. Please send a screenshot of this:\n" + msg;
+  }
+  addEventListener("error", function (e) { if (e.filename && e.filename.indexOf(location.origin) !== 0 && e.filename.indexOf("/app") < 0) return; show((e.message || "error") + " (line " + (e.lineno || "?") + ":" + (e.colno || "?") + ") " + navigator.userAgent.replace(/^.*?\(/, "(").slice(0, 80)); });
+})();
+</script>
 <script src="https://deluxe-main.vercel.app/deluxe.js" data-app="max"></script>
 <link rel="icon" href="https://deluxe-main.vercel.app/icons/max.svg">
 <link rel="apple-touch-icon" href="https://deluxe-main.vercel.app/icons/max-180.png">
