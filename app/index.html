@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-deluxe-app="max">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
@@ -9,44 +9,48 @@
 <link rel="icon" href="https://deluxe-main.vercel.app/icons/max.svg">
 <link rel="apple-touch-icon" href="https://deluxe-main.vercel.app/icons/max-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700&family=JetBrains+Mono:wght@400&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<!-- The Deluxe suite look: gem band, suite fonts, focus rings (shared by every Deluxe website) -->
+<link rel="stylesheet" href="https://deluxe-main.vercel.app/deluxe-suite.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&display=swap">
 <style>
 /* Layout: chat app — collapsible chat-history sidebar, centered conversation column, composer docked at the bottom */
 :root {
-  --bg: #f8f7f3;
-  --side: #f1efe8;
+  /* Deluxe Main's palette, with Max's blue gem as the accent. */
+  --bg: #f5f3ff;
+  --side: rgba(255, 255, 255, .72);
   --surface: #ffffff;
-  --ink: #1f1d1a;
-  --muted: #6e6a61;
-  --line: #e6e2d8;
-  --hover: #ece9e0;
-  --accent: #c15f3c;
+  --ink: #17132e;
+  --muted: #5f5880;
+  --line: rgba(40, 20, 120, .12);
+  --hover: rgba(40, 20, 120, .06);
+  --accent: #2f5bea;
   --accent-ink: #ffffff;
-  --you: #efece4;
-  --chalk: #e8b44a;
-  --danger: #b4382f;
-  --font-display: "Fredoka", "Nunito Sans", system-ui, sans-serif;
-  --font-body: "Nunito Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-answer: "Source Serif 4", Georgia, "Times New Roman", serif;
+  --you: #ece8ff;
+  --chalk: #e08a2e;
+  --danger: #d6264f;
+  --aurora: .35;
+  --font-display: var(--suite-display, "Bricolage Grotesque", system-ui, sans-serif);
+  --font-body: var(--suite-body, "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", sans-serif);
+  --font-answer: var(--font-body);
   --font-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
-  --shadow: 0 1px 2px rgb(40 30 20 / .05), 0 6px 24px rgb(40 30 20 / .06);
+  --shadow: 0 1px 2px rgb(40 20 120 / .06), 0 20px 50px rgb(60 40 140 / .15);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #262624; --side: #1f1e1d; --surface: #30302e; --ink: #eeece6; --muted: #a8a49a; --line: #3d3c38;
-    --hover: #383733; --accent: #d97757; --accent-ink: #1f1e1d; --you: #3a3936; --chalk: #e8b44a; --danger: #ff8a80;
-    --shadow: 0 1px 2px rgb(0 0 0 / .3), 0 6px 24px rgb(0 0 0 / .25); color-scheme: dark;
+    --bg: #0d0b1a; --side: rgba(20, 17, 39, .78); --surface: #1b1733; --ink: #f4f2ff; --muted: #a9a3c8; --line: rgba(255, 255, 255, .12);
+    --hover: rgba(255, 255, 255, .07); --accent: #5b8cff; --accent-ink: #0d0b1a; --you: rgba(255, 255, 255, .08); --chalk: #f5c86a; --danger: #ff6b8a;
+    --aurora: .55; --shadow: 0 20px 60px rgba(4, 2, 18, .55); color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --bg: #262624; --side: #1f1e1d; --surface: #30302e; --ink: #eeece6; --muted: #a8a49a; --line: #3d3c38;
-  --hover: #383733; --accent: #d97757; --accent-ink: #1f1e1d; --you: #3a3936; --chalk: #e8b44a; --danger: #ff8a80;
-  --shadow: 0 1px 2px rgb(0 0 0 / .3), 0 6px 24px rgb(0 0 0 / .25); color-scheme: dark;
+  --bg: #0d0b1a; --side: rgba(20, 17, 39, .78); --surface: #1b1733; --ink: #f4f2ff; --muted: #a9a3c8; --line: rgba(255, 255, 255, .12);
+  --hover: rgba(255, 255, 255, .07); --accent: #5b8cff; --accent-ink: #0d0b1a; --you: rgba(255, 255, 255, .08); --chalk: #f5c86a; --danger: #ff6b8a;
+  --aurora: .55; --shadow: 0 20px 60px rgba(4, 2, 18, .55); color-scheme: dark;
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html, body { height: 100%; }
-body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15.5px; line-height: 1.6; overflow: hidden; }
+body { margin: 0; background: radial-gradient(60vmax 45vmax at 8% -10%, rgb(109 74 255 / calc(var(--aurora) * .55)), transparent 70%), radial-gradient(55vmax 40vmax at 105% 10%, rgb(0 179 255 / calc(var(--aurora) * .4)), transparent 70%), radial-gradient(50vmax 40vmax at 60% 115%, rgb(255 79 163 / calc(var(--aurora) * .3)), transparent 70%), var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15.5px; line-height: 1.6; overflow: hidden; }
 button { font: inherit; color: inherit; }
 button:focus-visible, textarea:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 svg { width: 18px; height: 18px; flex: none; }
@@ -54,7 +58,7 @@ svg { width: 18px; height: 18px; flex: none; }
 .shell { display: flex; height: 100%; padding-top: env(safe-area-inset-top, 0px); }
 
 /* Sidebar */
-aside { width: 272px; flex: none; background: var(--side); border-right: 1px solid var(--line); display: flex; flex-direction: column; padding: 12px 10px; padding-left: max(10px, env(safe-area-inset-left, 0px)); gap: 6px; transition: margin .2s, transform .2s; }
+aside { width: 272px; flex: none; background: var(--side); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); border-right: 1px solid var(--line); display: flex; flex-direction: column; padding: 12px 10px; padding-left: max(10px, env(safe-area-inset-left, 0px)); gap: 6px; transition: margin .2s, transform .2s; }
 .shell.collapsed aside { margin-left: -272px; }
 .brand { display: flex; align-items: center; gap: 10px; padding: 4px 6px 10px; }
 .avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; font-family: var(--font-display); font-weight: 600; font-size: 16px; flex: none; position: relative; }
@@ -112,8 +116,8 @@ main { flex: 1; min-width: 0; display: flex; flex-direction: column; position: r
 .welcome .avatar::after { width: 14px; height: 14px; border-color: var(--bg); }
 .welcome h1 { font-family: var(--font-display); font-weight: 600; font-size: clamp(26px, 5vw, 34px); margin: 6px 0 0; text-wrap: balance; line-height: 1.2; }
 .welcome p { color: var(--muted); margin: 0; max-width: 46ch; }
-.modes { display: inline-flex; gap: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 3px; margin-top: 8px; }
-.modes button { border: 0; background: none; color: var(--muted); font-weight: 600; font-size: 13.5px; padding: 5px 13px; border-radius: 999px; cursor: pointer; }
+.modes { display: inline-flex; max-width: 100%; overflow-x: auto; scrollbar-width: none; flex: none; gap: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 3px; margin-top: 8px; }
+.modes button { flex: none; border: 0; background: none; color: var(--muted); font-weight: 600; font-size: 13.5px; padding: 5px 13px; border-radius: 999px; cursor: pointer; }
 .modes button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
 .starters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; width: 100%; margin-top: 14px; }
 .starters button { text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 11px 13px; cursor: pointer; font-size: 14px; }
@@ -241,7 +245,8 @@ main { flex: 1; min-width: 0; display: flex; flex-direction: column; position: r
 /* Composer */
 .dock { padding-bottom: max(12px, env(safe-area-inset-bottom, 0px)); }
 .composer { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; box-shadow: var(--shadow); padding: 10px 10px 8px 14px; display: flex; flex-direction: column; gap: 8px; transition: border-color .15s; }
-.composer:focus-within { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); }
+.composer:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent), var(--shadow); }
+.composer textarea:focus-visible { outline: none !important; } /* the whole box shows focus instead */
 .composer.drag { border-color: var(--accent); border-style: dashed; }
 .composer textarea { border: 0; resize: none; background: none; color: var(--ink); font: 15.5px/1.5 var(--font-body); padding: 4px 0; max-height: 200px; outline: none; width: 100%; }
 .composer .row { display: flex; align-items: center; gap: 6px; }
@@ -311,7 +316,7 @@ main { flex: 1; min-width: 0; display: flex; flex-direction: column; position: r
 <div class="shell" id="shell">
   <aside aria-label="Chats">
     <div class="brand">
-      <div class="avatar" aria-hidden="true">M</div>
+      <img class="gem" src="https://deluxe-main.vercel.app/icons/max.svg" alt="">
       <b>Max</b>
       <button class="iconbtn close-side" id="closeSide" type="button" aria-label="Hide sidebar"><svg><use href="#i-side"/></svg></button>
     </div>

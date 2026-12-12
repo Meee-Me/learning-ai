@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-deluxe-app="max">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -8,35 +8,38 @@
 <link rel="icon" href="https://deluxe-main.vercel.app/icons/max.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700&family=JetBrains+Mono:wght@400&display=swap">
+<link rel="stylesheet" href="https://deluxe-main.vercel.app/deluxe-suite.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&display=swap">
 <style>
 /* Layout: left-aligned hero beside a live chat demo, ruled feature rows, one closing call to action */
 :root {
-  --bg: #f6f8fc;
+  /* Deluxe Main's palette, with Max's blue gem as the accent. */
+  --bg: #f5f3ff;
   --surface: #ffffff;
-  --ink: #18223a;
-  --muted: #55627d;
-  --line: #dbe2ef;
-  --soft: #e8efff;
-  --accent: #2f6bff;
+  --ink: #17132e;
+  --muted: #5f5880;
+  --line: rgba(40, 20, 120, .12);
+  --soft: #e9e6ff;
+  --accent: #2f5bea;
   --accent-ink: #ffffff;
-  --chalk: #ffcf4a;
-  --mark: rgb(255 207 74 / .75);
-  --shadow: 0 1px 2px rgb(20 30 60 / .06), 0 18px 50px rgb(20 30 60 / .10);
-  --display: "Fredoka", "Nunito Sans", system-ui, sans-serif;
-  --body: "Nunito Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --chalk: #f5c86a;
+  --mark: rgb(245 200 106 / .7);
+  --aurora: .35;
+  --shadow: 0 1px 2px rgb(40 20 120 / .06), 0 20px 50px rgb(60 40 140 / .15);
+  --display: var(--suite-display, "Bricolage Grotesque", system-ui, sans-serif);
+  --body: var(--suite-body, "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", sans-serif);
   --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #0f1424; --surface: #171e33; --ink: #e8edf8; --muted: #9aa6c2; --line: #2a3452; --soft: #1e2a4a;
-    --accent: #6f98ff; --accent-ink: #0f1424; --chalk: #ffd666; --mark: rgb(255 214 102 / .32);
-    --shadow: 0 1px 2px rgb(0 0 0 / .3), 0 18px 50px rgb(0 0 0 / .35); color-scheme: dark;
+    --bg: #0d0b1a; --surface: #1b1733; --ink: #f4f2ff; --muted: #a9a3c8; --line: rgba(255, 255, 255, .12); --soft: #241f45;
+    --accent: #5b8cff; --accent-ink: #0d0b1a; --chalk: #f5c86a; --mark: rgb(245 200 106 / .3);
+    --aurora: .55; --shadow: 0 20px 60px rgba(4, 2, 18, .55); color-scheme: dark;
   }
 }
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
-body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 17px; line-height: 1.6; -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: radial-gradient(60vmax 45vmax at 8% -10%, rgb(109 74 255 / calc(var(--aurora) * .55)), transparent 70%), radial-gradient(55vmax 40vmax at 105% 10%, rgb(0 179 255 / calc(var(--aurora) * .4)), transparent 70%), radial-gradient(50vmax 40vmax at 60% 115%, rgb(255 79 163 / calc(var(--aurora) * .3)), transparent 70%), var(--bg); background-attachment: fixed; color: var(--ink); font-family: var(--body); font-size: 17px; line-height: 1.6; -webkit-text-size-adjust: 100%; }
 a { color: inherit; }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
 .wrap { max-width: 1120px; margin: 0 auto; padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); }
@@ -125,7 +128,7 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: s
 <body>
 <header>
   <div class="wrap">
-    <a class="brand" href="#top"><span class="avatar" aria-hidden="true">M</span>Max</a>
+    <a class="brand" href="#top"><img class="gem" src="https://deluxe-main.vercel.app/icons/max.svg" alt="">Max</a>
     <nav aria-label="Page">
       <a class="link" href="#how">How he helps</a>
       <a class="link" href="#more">What else he does</a>
