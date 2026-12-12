@@ -299,7 +299,8 @@ export default async function handler(req) {
   // backup. A provider that isn't connected, or has no credit, is simply skipped.
   const lower = ["aimlapi", "mistral", "openrouter"];
   const prefer = { light: lower, standard: lower, high: lower, heavy: ["groq"], best: ["aimlapi", "openrouter", "mistral"] }[tier];
-  const rankOf = (b) => (b.id === "custom" ? 0 : prefer.includes(b.id) ? 1 + prefer.indexOf(b.id) : 9);
+  // Claude is the strongest brain, so a Claude key (the owner's or the student's) answers first in every mode.
+  const rankOf = (b) => (b.id === "custom" ? 0 : b.id === "anthropic" ? 0.5 : prefer.includes(b.id) ? 1 + prefer.indexOf(b.id) : 9);
   brains.sort((x, y) => rankOf(x) - rankOf(y));
   const stop = new AbortController();
   req.signal?.addEventListener("abort", () => stop.abort());
