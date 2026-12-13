@@ -96,6 +96,14 @@ const ABOUT = `
 
 About you: you are Max AI ("Max" for short), part of the Deluxe websites. You work like Claude: you think before you answer, you are careful and honest, you say when you are unsure, and you do the whole job well instead of giving a quick, shallow reply. You answer questions, write, analyse files and photos, search the web, remember what people tell you to, write and test code, build pages, and edit websites on GitHub. You run on strong AI models, usually Claude. You are warm and direct, never salesy or full of filler. People type casually: "u" means "you", "ur" means "your", "r" means "are". When someone says "explain you", "who u are" or "about you", they mean YOU, Max, never the letter U. If they ask for a website or text about you, write it about Max: what he is and what he can do.`;
 
+// The final answerer's brief in two-step answers: the draft is a starting point, never shown or mentioned.
+const DRAFT = (d) => `
+
+Another AI already thought this through and wrote the draft below. Treat it as a starting point, not as truth: check every fact, step and line of code, fix what is wrong, fill what is missing, cut what doesn't help, and make it clearer. Then reply with only your final answer, in your own voice. Never mention the draft or the other AI.
+<draft>
+${d}
+</draft>`;
+
 // How Max thinks and writes, in every mode.
 const STYLE = `
 
@@ -150,6 +158,7 @@ const PRESETS = {
   groq: { name: "Groq", url: "https://api.groq.com/openai/v1", many: 5, fallback: ["llama-3.3-70b-versatile", "openai/gpt-oss-120b", "llama-3.1-8b-instant"] },
   aimlapi: { name: "AI/ML API", url: "https://api.aimlapi.com/v1", fallback: ["gpt-4o"] },
   mistral: { name: "Mistral", url: "https://api.mistral.ai/v1", fallback: ["mistral-large-latest"] },
+  openai: { name: "OpenAI", url: "https://api.openai.com/v1", fallback: ["gpt-5", "gpt-4.1"] },
 };
 const NOT_CHAT = /embed|whisper|tts|guard|image|rerank|moderation|audio|dall|imagen|veo|aqa|learnlm|live|native|robotics|computer-use|transcribe|realtime|ocr|speech/i;
 const STRONG = [/gpt-5(?!.*(nano|mini|chat))/i, /claude.*(opus|sonnet)/i, /gemini-[\d.]+-pro/i, /gpt-4\.1$/i, /kimi-k2/i, /qwen.*coder/i, /deepseek.*(v3|chat|r1)/i, /gpt-oss-120b/i,
@@ -174,7 +183,7 @@ const NO_CREDIT_MS = 3 * 60 * 1000;
 // Providers the owner switched on for everybody, with a key saved in Vercel's Environment Variables
 // (AIMLAPI_KEY, GEMINI_API_KEY, OPENROUTER_API_KEY, GROQ_API_KEY, MISTRAL_API_KEY). An optional
 // <NAME>_MODEL variable (for example AIMLAPI_MODEL) picks a model; otherwise Max picks the strongest.
-const SHARED = { anthropic: "ANTHROPIC_API", aimlapi: "AIMLAPI", gemini: "GEMINI_API", openrouter: "OPENROUTER_API", groq: "GROQ_API", mistral: "MISTRAL_API" };
+const SHARED = { openai: "OPENAI_API", anthropic: "ANTHROPIC_API", aimlapi: "AIMLAPI", gemini: "GEMINI_API", openrouter: "OPENROUTER_API", groq: "GROQ_API", mistral: "MISTRAL_API" };
 function sharedBrains() {
   const out = [];
   for (const [id, name] of Object.entries(SHARED)) {
@@ -308,8 +317,34 @@ export default async function handler(req) {
   const ask = (rt, extra = {}) => fetch(rt.url, {
     method: "POST", signal: stop.signal,
     headers: { ...(rt.token ? { Authorization: `Bearer ${rt.token}` } : {}), "Content-Type": "application/json" },
-    body: JSON.stringify({ model: rt.model, stream: true, ...(rt.effort ? { reasoning_effort: rt.effort } : {}), ...(rt.own && !rt.own.needMax ? (body.voice ? { max_tokens: 300 } : {}) : { max_tokens: room }), ...extra, messages: [{ role: "system", content: system(subject, level, mode, site) + ABOUT + STYLE + (body.voice || mode === "site" ? "" : TOOLS) + memory + (body.voice ? VOICE : "") }, ...(rt.own ? messages : textOnly)] }),
+    body: JSON.stringify({ model: rt.model, stream: true, ...(rt.effort ? { reasoning_effort: rt.effort } : {}), ...(rt.own && !rt.own.needMax ? (body.voice ? { max_tokens: 300 } : {}) : { max_tokens: room }), ...extra, messages: [{ role: "system", content: system(subject, level, mode, site) + ABOUT + STYLE + (body.voice || mode === "site" ? "" : TOOLS) + memory + (body.voice ? VOICE : "") + (draft && rt.own?.id !== "openai" ? DRAFT(draft) : "") }, ...(rt.own ? messages : textOnly)] }),
   });
+  // Two-step answers: OpenAI thinks and writes a draft, then Claude checks and improves it into the final answer.
+  // Only when both keys are set; voice and website edits (which work file by file) answer in one step.
+  // If OpenAI fails there is simply no draft; if Claude fails, Groq improves the draft instead.
+  let draft = "";
+  const drafter = brains.find((b) => b.id === "openai"), finisher = brains.find((b) => b.id === "anthropic");
+  const twoStep = !!(drafter && finisher && !body.voice && !body.test && mode !== "site");
+  async function makeDraft() {
+    const quit = new AbortController(), timer = setTimeout(() => quit.abort(), 60000);
+    const onStop = () => quit.abort(); stop.signal.addEventListener("abort", onStop);
+    try {
+      // GPT-5 thinks before it writes; OPENAI_API_MODEL in Vercel picks another model.
+      for (const model of (drafter.model ? drafter.model.split(",").map((x) => x.trim()) : drafter.fallback).slice(0, 2)) {
+        const send = (think) => fetch(drafter.url + "/chat/completions", {
+          method: "POST", signal: quit.signal, headers: { Authorization: `Bearer ${drafter.key}`, "Content-Type": "application/json" },
+          body: JSON.stringify({ model, ...(think ? { reasoning_effort: hard ? "high" : "medium" } : {}), messages: [{ role: "system", content: system(subject, level, mode, site) + ABOUT + STYLE + memory }, ...messages] }),
+        });
+        const thinks = /^(gpt-5|o\d)/i.test(model);
+        let r = await send(thinks).catch(() => null);
+        if (r && r.status === 400 && thinks) r = await send(false).catch(() => null);
+        if (!r?.ok) continue;
+        const text = (await r.json().catch(() => ({}))).choices?.[0]?.message?.content;
+        if (typeof text === "string" && text.trim()) return text.trim().slice(0, 40000);
+      }
+    } catch {} finally { clearTimeout(timer); stop.signal.removeEventListener("abort", onStop); }
+    return "";
+  }
 
   // The answer is sent as plain text. Notes for the page (which model, errors, keep-alive pings) travel
   // inside it as small JSON records wrapped in \u0001 characters, which the page takes back out.
@@ -320,6 +355,7 @@ export default async function handler(req) {
       const ping = setInterval(() => note({ ping: 1 }), 8000); // keeps the connection open while the AI thinks
       let wrote = false, lastError = "";
       try {
+        if (twoStep) { draft = await makeDraft(); if (draft) note({ drafted: drafter.name }); }
         // Routes to try, in order: the providers this person connected, then Max's default AI.
         const routes = [];
         // Models that can think (gpt-oss) are told how hard to: a little for easy things, the most for code and websites.
