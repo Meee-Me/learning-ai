@@ -1,5 +1,6 @@
 // Max's API in the OpenAI chat format: POST /api/v1/chat/completions with "Authorization: Bearer max_…".
 // It runs the same brain as the app (api/chat.js) and returns the answer as JSON, or as a stream with "stream": true.
+// Slow answers keep the connection alive (spaces before the JSON, or SSE comments) so long Claude replies don't time out.
 import chat from "../../chat.js";
 import { checkKey } from "../../_maxkey.js";
 import { MODELS } from "../models.js";
@@ -40,19 +41,38 @@ export default async function handler(req) {
     return out;
   };
   const id = "chatcmpl-" + crypto.randomUUID().replace(/-/g, "").slice(0, 24), created = Math.floor(Date.now() / 1000);
+  const enc = new TextEncoder();
 
   if (!body.stream) {
-    for (;;) { const { done, value } = await reader.read(); if (done) break; answer += take(dec.decode(value, { stream: true })); }
-    if (!answer.trim()) return fail(502, errorNote || "Max didn't answer.", "server_error");
-    return new Response(JSON.stringify({ id, object: "chat.completion", created, model, choices: [{ index: 0, message: { role: "assistant", content: answer }, finish_reason: "stop" }] }), { headers: { "Content-Type": "application/json", ...CORS } });
+    const reading = (async () => { try { for (;;) { const { done, value } = await reader.read(); if (done) break; answer += take(dec.decode(value, { stream: true })); } } catch {} })();
+    const result = () => answer.trim()
+      ? { id, object: "chat.completion", created, model, choices: [{ index: 0, message: { role: "assistant", content: answer }, finish_reason: "stop" }] }
+      : { error: { message: errorNote || "Max didn't answer.", type: "server_error" } };
+    if (await Promise.race([reading.then(() => true), new Promise((r) => setTimeout(r, 15000, false))])) {
+      return answer.trim() ? new Response(JSON.stringify(result()), { headers: { "Content-Type": "application/json", ...CORS } }) : fail(502, errorNote || "Max didn't answer.", "server_error");
+    }
+    // A slow answer (long Claude replies): Vercel drops a request that sends nothing for 25 seconds, so start the
+    // reply now and send a space every few seconds (JSON ignores leading spaces) until the answer is ready.
+    let beat;
+    const slow = new ReadableStream({
+      async start(out) {
+        out.enqueue(enc.encode(" "));
+        beat = setInterval(() => out.enqueue(enc.encode(" ")), 5000);
+        await reading;
+        clearInterval(beat);
+        out.enqueue(enc.encode(JSON.stringify(result())));
+        out.close();
+      },
+      cancel() { clearInterval(beat); reader.cancel().catch(() => {}); },
+    });
+    return new Response(slow, { headers: { "Content-Type": "application/json", "Cache-Control": "no-store", ...CORS } });
   }
-  const enc = new TextEncoder();
   const stream = new ReadableStream({
     async start(out) {
       const send = (o) => out.enqueue(enc.encode(`data: ${JSON.stringify(o)}\n\n`));
       const chunk = (delta, finish_reason = null) => send({ id, object: "chat.completion.chunk", created, model, choices: [{ index: 0, delta, finish_reason }] });
       chunk({ role: "assistant" });
-      try { for (;;) { const { done, value } = await reader.read(); if (done) break; const t = take(dec.decode(value, { stream: true })); if (t) { answer += t; chunk({ content: t }); } } } catch {}
+      try { for (;;) { const { done, value } = await reader.read(); if (done) break; const t = take(dec.decode(value, { stream: true })); if (t) { answer += t; chunk({ content: t }); } else out.enqueue(enc.encode(": still thinking\n\n")); } } catch {}
       if (!answer.trim()) send({ error: { message: errorNote || "Max didn't answer.", type: "server_error" } });
       chunk({}, "stop");
       out.enqueue(enc.encode("data: [DONE]\n\n"));
