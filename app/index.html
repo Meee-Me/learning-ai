@@ -994,7 +994,7 @@ async function respond(opts = {}) {
   thread.appendChild(box); scroller.scrollTop = scroller.scrollHeight;
   const out = box.querySelector(".text");
   busy = true; ctl = new AbortController(); updateSend(); setStatus("");
-  let answer = "", usedModel = "", fallbackNote = "";
+  let answer = "", usedModel = "", fallbackNote = "", drafted = "";
   try {
     const res = await fetch("/api/chat", {
       method: "POST", signal: ctl.signal, headers: { "Content-Type": "application/json" },
@@ -1013,7 +1013,7 @@ async function respond(opts = {}) {
       if (done) break;
       raw += dec.decode(value, { stream: true });
       // The server tucks notes (model name, errors, keep-alive pings) into the text between \u0001 marks.
-      for (const m of raw.matchAll(/\u0001([^\u0001]*)\u0001/g)) { try { const n = JSON.parse(m[1]); if (n.model) usedModel = n.model; if (n.fallback) fallbackNote = n.fallback; if (n.error) serverError = n.error; if (n.cut) serverError = "Max ran out of room and stopped early. Ask him to continue."; } catch {} }
+      for (const m of raw.matchAll(/\u0001([^\u0001]*)\u0001/g)) { try { const n = JSON.parse(m[1]); if (n.drafted) drafted = n.drafted + " draft → "; if (n.model) usedModel = drafted + n.model; if (n.fallback) fallbackNote = n.fallback; if (n.error) serverError = n.error; if (n.cut) serverError = "Max ran out of room and stopped early. Ask him to continue."; } catch {} }
       const text = raw.replace(/\u0001[^\u0001]*\u0001/g, "").replace(/\u0001[^\u0001]*$/, "");
       if (text === answer) continue;
       answer = text;
