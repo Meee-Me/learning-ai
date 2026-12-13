@@ -2,7 +2,7 @@
 // POST with "Authorization: Bearer <their Deluxe Main sign-in>" -> { key }
 import { makeKey } from "./_maxkey.js";
 export const config = { runtime: "edge" };
-const MAIN = "https://deluxe-main.vercel.app";
+const MAIN = "https://deluxemain.com";
 
 export default async function handler(req) {
   const json = (status, obj) => new Response(JSON.stringify(obj), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });

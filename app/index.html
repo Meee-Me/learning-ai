@@ -16,12 +16,12 @@
   addEventListener("error", function (e) { if (e.filename && e.filename.indexOf(location.origin) !== 0 && e.filename.indexOf("/app") < 0) return; show((e.message || "error") + " (line " + (e.lineno || "?") + ":" + (e.colno || "?") + ") " + navigator.userAgent.replace(/^.*?\(/, "(").slice(0, 80)); });
 })();
 </script>
-<script src="https://deluxe-main.vercel.app/deluxe.js" data-app="max"></script>
-<link rel="icon" href="https://deluxe-main.vercel.app/icons/max.svg">
-<link rel="apple-touch-icon" href="https://deluxe-main.vercel.app/icons/max-180.png">
+<script src="https://deluxemain.com/deluxe.js" data-app="max"></script>
+<link rel="icon" href="https://deluxemain.com/icons/max.svg">
+<link rel="apple-touch-icon" href="https://deluxemain.com/icons/max-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <!-- The Deluxe suite look: gem band, suite fonts, focus rings (shared by every Deluxe website) -->
-<link rel="stylesheet" href="https://deluxe-main.vercel.app/deluxe-suite.css">
+<link rel="stylesheet" href="https://deluxemain.com/deluxe-suite.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&display=swap">
 <style>
 /* Layout: chat app — collapsible chat-history sidebar, centered conversation column, composer docked at the bottom */
@@ -327,7 +327,7 @@ main { flex: 1; min-width: 0; display: flex; flex-direction: column; position: r
 <div class="shell" id="shell">
   <aside aria-label="Chats">
     <div class="brand">
-      <img class="gem" src="https://deluxe-main.vercel.app/icons/max.svg" alt="">
+      <img class="gem" src="https://deluxemain.com/icons/max.svg" alt="">
       <b>Max</b>
       <button class="iconbtn close-side" id="closeSide" type="button" aria-label="Hide sidebar"><svg><use href="#i-side"/></svg></button>
     </div>
