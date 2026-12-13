@@ -351,6 +351,7 @@ main { flex: 1; min-width: 0; display: flex; flex-direction: column; position: r
       <button class="btn ghost brainbtn" id="brainBtn" type="button">Max's brain: free AI</button>
       <button class="btn ghost brainbtn" id="memBtn" type="button">Max's memory (0)</button>
       <button class="btn ghost brainbtn" id="apiBtn" type="button">Max API keys</button>
+      <label id="voiceRow" hidden>Max's voice<select id="voicePick"></select></label>
     </div>
 
     <div class="scroller" id="scroller">
@@ -1770,8 +1771,19 @@ function vSay(text) {
   text = speakable(text); if (!text || !synth) return;
   const u = new SpeechSynthesisUtterance(text);
   u.lang = navigator.language || "en-US"; u.rate = 1.02;
+  const v = prefs.voice && synth.getVoices().find((x) => x.voiceURI === prefs.voice);
+  if (v) { u.voice = v; u.lang = v.lang; }
   synth.speak(u);
 }
+// The voices this device can speak in the person's language (phones load the list a moment after the page).
+function fillVoices() {
+  const lang = (navigator.language || "en").slice(0, 2).toLowerCase();
+  const list = synth.getVoices().filter((v) => v.lang.toLowerCase().startsWith(lang)).sort((a, b) => a.name.localeCompare(b.name));
+  $("voiceRow").hidden = !list.length;
+  $("voicePick").innerHTML = '<option value="">Device default</option>' + list.map((v) => `<option value="${esc(v.voiceURI)}"${v.voiceURI === prefs.voice ? " selected" : ""}>${esc(v.name)}</option>`).join("");
+}
+if (synth) { fillVoices(); synth.addEventListener?.("voiceschanged", fillVoices); }
+$("voicePick").onchange = (e) => { prefs.voice = e.target.value; savePrefs(); synth.cancel(); vSay("Hi, I'm Max AI. This is how I sound."); };
 function vListen() {
   if (!V.open) return;
   if (V.muted) return vSet("muted", "Mic is muted");
