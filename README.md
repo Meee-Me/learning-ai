@@ -1,6 +1,6 @@
-# Max — AI tutor
+# Max — an AI that thinks it through
 
-Max is a friendly AI tutor. Pick a level, then pick how hard he thinks with the buttons on the welcome screen or by tapping the
+Max is an AI that works like Claude: he thinks before he answers, is honest about what he does not know, and finishes the job. Pick how hard he thinks with the buttons on the welcome screen or by tapping the
 mode name in the message box: **Haiku** (fastest), **Sonnet** (balanced), **Opus** (stronger), **Ultra** (smartest chat, slowest)
 **Code** (writes code, and edits the connected website) and **Codex** (the same, with the best model). Ask for a style in plain words: "teach
 me", "quiz me" or "hints only".

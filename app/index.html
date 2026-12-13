@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-<meta name="description" content="Max, a free AI tutor. Teaches step by step, quizzes you, and reads your files.">
-<title>Max Tutor</title>
+<meta name="description" content="Max, a thoughtful AI that works like Claude. Ask anything, write, think things through, work with your files, and build code.">
+<title>Max</title>
 <script>
 // If Max's own code breaks (often only on one browser), show why on screen so it can be fixed.
 (function () {
@@ -331,7 +331,7 @@ main { flex: 1; min-width: 0; display: flex; flex-direction: column; position: r
       <b>Max</b>
       <button class="iconbtn close-side" id="closeSide" type="button" aria-label="Hide sidebar"><svg><use href="#i-side"/></svg></button>
     </div>
-    <button class="newchat" id="newChat" type="button"><svg><use href="#i-plus"/></svg>New lesson</button>
+    <button class="newchat" id="newChat" type="button"><svg><use href="#i-plus"/></svg>New chat</button>
     <button class="newchat sitebtn" id="siteBtn" type="button"><svg><use href="#i-globe"/></svg><span id="siteBtnText">Connect a website</span></button>
     <div class="side-label">Recent</div>
     <div class="history" id="history"></div>
@@ -357,8 +357,8 @@ main { flex: 1; min-width: 0; display: flex; flex-direction: column; position: r
       <div class="column">
         <section class="welcome" id="welcome">
           <div class="avatar" aria-hidden="true">M</div>
-          <h1 id="greeting">What do you want to learn today?</h1>
-          <p>Ask a question, or attach your notes, homework or a worksheet. Max will explain it step by step.</p>
+          <h1 id="greeting">What are we working on?</h1>
+          <p>Ask anything, think something through, write, or build. Attach files or photos and Max works with them.</p>
           <div class="modes" role="group" aria-label="How Max helps">
             <button type="button" data-mode="haiku" aria-pressed="false" title="Fastest. Quick answers.">Haiku</button>
             <button type="button" data-mode="sonnet" aria-pressed="true" title="Balanced. Good for most questions.">Sonnet</button>
@@ -369,8 +369,8 @@ main { flex: 1; min-width: 0; display: flex; flex-direction: column; position: r
           </div>
           <div class="starters" id="starters">
             <button type="button" data-mode="sonnet">Explain photosynthesis<span>Simply, with an example</span></button>
-            <button type="button" data-mode="sonnet">Help me solve 3x + 5 = 20<span>Hints only, no answer</span></button>
-            <button type="button" data-mode="haiku">Quiz me on the planets<span>One question at a time</span></button>
+            <button type="button" data-mode="opus">Help me think through a decision<span>Weigh the options with me</span></button>
+            <button type="button" data-mode="sonnet">Write an email for me<span>Clear and friendly</span></button>
             <button type="button" data-mode="code">Make a tic-tac-toe game<span>Max writes it, you run it</span></button>
           </div>
         </section>
@@ -423,7 +423,7 @@ main { flex: 1; min-width: 0; display: flex; flex-direction: column; position: r
             <p><b>One-time setup.</b> GitHub only shows its Authorize screen for apps it knows, so Max has to be registered with GitHub once. After this, connecting is just a tap.</p>
             <ol class="setup">
               <li>Open <a href="https://github.com/settings/applications/new" target="_blank" rel="noopener">GitHub → New OAuth App</a>.</li>
-              <li>Name: <b>Max Tutor</b>. Put this address in both <b>Homepage URL</b> and <b>Authorization callback URL</b>:<span class="copyline" id="ghOrigin"></span></li>
+              <li>Name: <b>Max</b>. Put this address in both <b>Homepage URL</b> and <b>Authorization callback URL</b>:<span class="copyline" id="ghOrigin"></span></li>
               <li>Tick <b>Enable Device Flow</b>, then tap <b>Register application</b>.</li>
               <li>Copy the <b>Client ID</b> it shows (it starts with Ov23) and paste it here. Don't make a client secret.</li>
             </ol>
@@ -511,7 +511,7 @@ main { flex: 1; min-width: 0; display: flex; flex-direction: column; position: r
         <h2>Project files</h2>
         <label>Project name <input id="projName" type="text" maxlength="40" autocomplete="off"></label>
         <div class="picklist" id="projList"></div>
-        <p class="hint">Max keeps these files with this lesson. Save them to Deluxe Drive to keep a copy in your account.</p>
+        <p class="hint">Max keeps these files with this chat. Save them to Deluxe Drive to keep a copy in your account.</p>
         <div class="dlgrow"><button class="btn ghost" id="projNew" type="button">Start a new project</button><span class="grow"></span><button class="btn" id="projDone" type="button">Done</button></div>
       </div>
     </div>
@@ -846,7 +846,7 @@ function renderThread() {
 }
 function renderHistory() {
   const h = $("history");
-  if (!chats.length) { h.innerHTML = '<div class="hempty">Your lessons will show up here.</div>'; return; }
+  if (!chats.length) { h.innerHTML = '<div class="hempty">Your chats will show up here.</div>'; return; }
   h.innerHTML = chats.map((c) => `<div class="hitem${current && c.id === current.id ? " active" : ""}" data-id="${c.id}"><button class="open" type="button">${esc(c.title)}</button><button class="iconbtn del" type="button" aria-label="Delete ${esc(c.title)}">${svg("trash")}</button></div>`).join("");
 }
 $("history").addEventListener("click", (e) => {
@@ -937,14 +937,14 @@ async function webStep(act, opts) {
   for (const u of act.opens) { try { files.push(await openPage(u)); notes.push(`opened ${u}`); } catch (e) { notes.push(`couldn't open ${u}: ${e.message}`); } }
   current.messages.push({ role: "user", auto: true, web: true, files, notes,
     content: (files.length ? "Here is what came back from the web." : "The web lookup didn't work.") +
-      (round >= 3 ? " You can't look anything else up now: answer with what you have, and say what you couldn't find." : " Answer the student now if you can, and name the pages you used. Look up more only if you really need to.") });
+      (round >= 3 ? " You can't look anything else up now: answer with what you have, and say what you couldn't find." : " Answer the person now if you can, and name the pages you used. Look up more only if you really need to.") });
   busy = false; renderThread(); saveChats(current);
   return respond({ ...opts, web: round });
 }
 
 /* ---------- chat flow ---------- */
 function newChat() {
-  current = { id: Date.now().toString(36), title: "New lesson", messages: [], created: Date.now() };
+  current = { id: Date.now().toString(36), title: "New chat", messages: [], created: Date.now() };
   renderThread(); renderHistory(); setStatus(""); closeSideOnPhone(); input.focus();
 }
 function setStatus(t) { statusEl.textContent = t || ""; statusEl.hidden = !t; }
@@ -980,7 +980,7 @@ async function send(text, opts) {
     busy = false; setStatus("");
   }
   chats = [current, ...chats.filter((c) => c !== current)];
-  if (current.messages.length === 0) current.title = (text || files[0]?.name || "New lesson").slice(0, 48);
+  if (current.messages.length === 0) current.title = (text || files[0]?.name || "New chat").slice(0, 48);
   current.messages.push({ role: "user", content: text, files });
   pending = []; renderPending();
   input.value = ""; autosize();
@@ -1090,11 +1090,11 @@ async function siteFilesForSend() {
 }
 const codeMode = () => prefs.mode === "code" || prefs.mode === "codex";
 const siteMode = () => codeMode() && !!site && !site.paused; // Code edits the connected website unless paused
-/* Code projects: in Code and Codex with no website being edited, Max works on a set of files kept with the lesson. */
+/* Code projects: in Code and Codex with no website being edited, Max works on a set of files kept with the chat. */
 const projectMode = () => codeMode() && !siteMode();
 const agentMode = () => siteMode() || projectMode();
 const PROJECT_LIMIT = 30000; // characters of project files sent with each question; past that Max opens what he needs
-function proj() { return (current.project ||= { name: (current.title && current.title !== "New lesson" ? current.title : "My project").slice(0, 40), files: {} }); }
+function proj() { return (current.project ||= { name: (current.title && current.title !== "New chat" ? current.title : "My project").slice(0, 40), files: {} }); }
 let projDraft = null; // Max's last try that didn't pass the checks yet: his fixes build on it
 function srcRead(path) { // the file Max is working on, from the website or the project
   if (siteMode()) return ghRead(path);
@@ -1148,7 +1148,7 @@ $("projList").addEventListener("click", (e) => {
   if (dl) { const p = dl.dataset.dl, a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([proj().files[p]], { type: mimeOf(p) })); a.download = p.split("/").pop(); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
   if (del && confirm(`Delete ${del.dataset.del} from the project?`)) { delete proj().files[del.dataset.del]; saveChats(current); renderProjList(); renderProject(); }
 });
-$("projNew").onclick = () => { if (Object.keys(proj().files).length && !confirm("Start an empty project? The files in this one are removed from this lesson (copies you saved in Deluxe Drive stay).")) return; current.project = null; proj(); saveChats(current); renderProjList(); $("projName").value = proj().name; renderProject(); };
+$("projNew").onclick = () => { if (Object.keys(proj().files).length && !confirm("Start an empty project? The files in this one are removed from this chat (copies you saved in Deluxe Drive stay).")) return; current.project = null; proj(); saveChats(current); renderProjList(); $("projName").value = proj().name; renderProject(); };
 $("projDone").onclick = () => { $("projDlg").hidden = true; };
 $("projRun").onclick = runProject;
 
@@ -1236,7 +1236,7 @@ async function saveArtifact(html, title, folder) {
   if (!signedIn()) return { ok: false, msg: "Sign in with Deluxe Main first (the button at the top)." };
   title = (title || /<title[^>]*>([^<]*)<\/title>/i.exec(html)?.[1] || "Max artifact").trim().replace(/[\\/:*?"<>|]+/g, " ").slice(0, 60) || "Max artifact";
   const now = Date.now(), base = { ownerId: D.user().id, starred: false, trashed: false, trashedAt: null, createdAt: now, updatedAt: now };
-  const blob = new Blob([JSON.stringify({ type: "maxart", version: 1, title, html, created: new Date(now).toISOString(), by: "Max Tutor" })], { type: "application/x-maxart" });
+  const blob = new Blob([JSON.stringify({ type: "maxart", version: 1, title, html, created: new Date(now).toISOString(), by: "Max" })], { type: "application/x-maxart" });
   const id = driveId("n_maxart"), name = title + ".maxart";
   try {
     if (!folder) await putNode({ ...base, id: "f_maxarts", parentId: null, type: "folder", name: "maxarts" });
@@ -1547,7 +1547,7 @@ async function agentStep(act, opts) {
   const last = steps >= 8;
   current.messages.push({ role: "user", auto: true, files, notes,
     content: (files.length ? "The files you asked for are open above.\n" : "") + tell.join("\n") +
-      (last ? "\nYou can't open or search any more now: finish the task with what you have, or tell the student what is missing." : "\nContinue with the task: READ or SEARCH again only if you really need to, otherwise make the change now.") });
+      (last ? "\nYou can't open or search any more now: finish the task with what you have, or tell the person what is missing." : "\nContinue with the task: READ or SEARCH again only if you really need to, otherwise make the change now.") });
   busy = false; renderThread(); saveChats(current);
   return respond({ ...opts, step: steps });
 }
@@ -1667,7 +1667,7 @@ async function checkWork(opts) {
   if (projectMode()) projDraft = { ...projDraft, ...Object.fromEntries(list.filter((r) => r.content != null).map((r) => [r.path, r.content])) };
   msg.step = true; // hide the faulty try; Max still sees it
   current.messages.push({ role: "user", auto: true, check: true, files: [], notes: problems,
-    content: "I checked your change before showing it to the student and found problems:\n- " + problems.join("\n- ") + "\nFix them. If a FIND text did not match, open that part of the file again with READ and copy the lines exactly. Then give ALL your file and edit blocks again, corrected, and your test block too. If a test failed, fix the code, not the test." });
+    content: "I checked your change before showing it to the person and found problems:\n- " + problems.join("\n- ") + "\nFix them. If a FIND text did not match, open that part of the file again with READ and copy the lines exactly. Then give ALL your file and edit blocks again, corrected, and your test block too. If a test failed, fix the code, not the test." });
   renderThread(); saveChats(current);
   return respond({ ...opts, fix: round + 1 });
 }
@@ -1937,7 +1937,7 @@ $("brainBtn").onclick = () => { pop.hidden = true; brainRender(); $("brainDlg").
 $("brainDone").onclick = () => { $("brainDlg").hidden = true; brainLabel(); };
 brainLabel();
 
-/* ---------- memory: short notes Max keeps about the student ---------- */
+/* ---------- memory: short notes Max keeps about the person ---------- */
 let memory = store.get("max.memory", []);
 function saveMemory() { store.set("max.memory", memory); if (signedIn() && synced) D.data.put("memory", memory).catch(() => {}); memLabel(); }
 function addMemory(list) {
@@ -1990,12 +1990,12 @@ function applyPrefs() {
 setMode(MODES[prefs.mode] ? prefs.mode : "sonnet");
 if (prefs.collapsed) shell.classList.add("collapsed");
 const hr = new Date().getHours();
-$("greeting").textContent = (hr < 12 ? "Good morning" : hr < 18 ? "Good afternoon" : "Good evening") + ". What do you want to learn?";
+$("greeting").textContent = (hr < 12 ? "Good morning" : hr < 18 ? "Good afternoon" : "Good evening") + ". What are we working on?";
 newChat();
 if (D) {
   const css = getComputedStyle(document.documentElement);
   D.button($("account"), { background: css.getPropertyValue("--accent").trim(), color: css.getPropertyValue("--accent-ink").trim() });
-  const foot = () => { $("sideFoot").textContent = signedIn() ? `Signed in as ${D.user().name}. Your lessons are saved to your Deluxe account.` : "Chats are saved only in this browser. Sign in with Deluxe Main to keep them on every device."; };
+  const foot = () => { $("sideFoot").textContent = signedIn() ? `Signed in as ${D.user().name}. Your chats are saved to your Deluxe account.` : "Chats are saved only in this browser. Sign in with Deluxe Main to keep them on every device."; };
   D.ready.then(() => { foot(); cloudLoad(); });
   D.onChange((user) => { foot(); if (user) cloudLoad(); });
 }

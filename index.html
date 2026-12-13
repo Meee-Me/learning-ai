@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Max Tutor</title>
-<meta name="description" content="Max is a patient AI tutor. He explains one small step at a time, quizzes you, gives hints instead of answers, reads your files and talks with you.">
+<title>Max</title>
+<meta name="description" content="Max is an AI that works like Claude: he thinks before he answers, tells you when he is unsure, and finishes the job. Ask, write, plan, work with files, and build code.">
 <link rel="icon" href="https://deluxemain.com/icons/max.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -130,8 +130,8 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: s
   <div class="wrap">
     <a class="brand" href="#top"><img class="gem" src="https://deluxemain.com/icons/max.svg" alt="">Max</a>
     <nav aria-label="Page">
-      <a class="link" href="#how">How he helps</a>
-      <a class="link" href="#more">What else he does</a>
+      <a class="link" href="#how">See him work</a>
+      <a class="link" href="#more">How he works</a>
       <a class="link" href="#deluxe">Fast Edit</a>
       <a class="btn small" href="/app/">Open Max</a>
     </nav>
@@ -141,102 +141,108 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: s
 <main id="top">
   <div class="wrap hero">
     <div>
-      <p class="eyebrow">AI tutor</p>
-      <h1>A tutor that makes you <span class="mark">think</span>.</h1>
-      <p class="lead">Max explains one small step at a time, quizzes you, and gives hints instead of answers. Type to him, talk to him, or hand him your notes.</p>
+      <p class="eyebrow">An AI by Deluxe</p>
+      <h1>An AI that <span class="mark">thinks</span> it through.</h1>
+      <p class="lead">Max works like Claude. He takes a moment to understand what you need, gives you the real answer, tells you when he isn't sure, and finishes the job instead of handing you half of it.</p>
       <div class="cta">
         <a class="btn" href="/app/">Open Max</a>
-        <a class="btn ghost" href="#how">See how he teaches</a>
+        <a class="btn ghost" href="#how">See him work</a>
       </div>
       <p class="fine">Works on phones and computers. No download.</p>
     </div>
 
     <div class="demo" id="how">
-      <div class="tabs" role="tablist" aria-label="How Max teaches">
-        <button role="tab" id="t-teach" aria-selected="true" aria-controls="p-teach">Teach me</button>
-        <button role="tab" id="t-quiz" aria-selected="false" aria-controls="p-quiz" tabindex="-1">Quiz me</button>
-        <button role="tab" id="t-hint" aria-selected="false" aria-controls="p-hint" tabindex="-1">Hints only</button>
+      <div class="tabs" role="tablist" aria-label="What Max does">
+        <button role="tab" id="t-teach" aria-selected="true" aria-controls="p-teach">Ask</button>
+        <button role="tab" id="t-quiz" aria-selected="false" aria-controls="p-quiz" tabindex="-1">Think it through</button>
+        <button role="tab" id="t-hint" aria-selected="false" aria-controls="p-hint" tabindex="-1">Write</button>
         <button role="tab" id="t-code" aria-selected="false" aria-controls="p-code" tabindex="-1">Code</button>
       </div>
 
       <div class="panel" id="p-teach" role="tabpanel" aria-labelledby="t-teach">
-        <div class="msg me"><div class="bubble">Why is 1/2 bigger than 1/3?</div></div>
+        <div class="msg me"><div class="bubble">Why is the sky blue but sunsets are orange?</div></div>
         <div class="msg"><span class="avatar" aria-hidden="true">M</span><div class="bubble">
-          <p>Picture one pizza.</p>
-          <ul><li>Cut it into <b>2</b> pieces: each slice is <b>1/2</b>.</li><li>Cut the same pizza into <b>3</b> pieces: each slice is <b>1/3</b>.</li></ul>
-          <p>More cuts means smaller slices, so 1/2 is bigger.</p>
-          <p><b>Your turn:</b> which is bigger, 1/4 or 1/5? Tell me why.</p>
+          <p>Sunlight holds every colour, and air scatters <b>blue</b> light far more than red, so blue reaches your eyes from all over the sky.</p>
+          <p>At sunset the light crosses much more air to reach you. Most of the blue is scattered away on the trip, so what's left is <b>orange and red</b>.</p>
         </div></div>
       </div>
 
       <div class="panel" id="p-quiz" role="tabpanel" aria-labelledby="t-quiz" hidden>
-        <div class="msg me"><div class="bubble">Quiz me on the planets.</div></div>
-        <div class="msg"><span class="avatar" aria-hidden="true">M</span><div class="bubble"><p>Question 1: which planet is closest to the Sun?</p></div></div>
-        <div class="msg me"><div class="bubble">Mercury</div></div>
+        <div class="msg me"><div class="bubble">Should I learn Python or JavaScript first?</div></div>
         <div class="msg"><span class="avatar" aria-hidden="true">M</span><div class="bubble">
-          <p>Right. Mercury orbits about 58 million km from the Sun. <span class="score">Score: 1/1</span></p>
-          <p>Question 2: which planet is the biggest?</p>
+          <p>It depends on what you want to make:</p>
+          <ul><li><b>Websites and apps you can show friends:</b> JavaScript, since it runs in every browser.</li><li><b>Data, school science or automating boring tasks:</b> Python, with simpler rules to start.</li></ul>
+          <p>If you're not sure yet, I'd pick Python for a month. Which of those sounds more like you?</p>
         </div></div>
       </div>
 
       <div class="panel" id="p-hint" role="tabpanel" aria-labelledby="t-hint" hidden>
-        <div class="msg me"><div class="bubble">Help me solve 3x + 5 = 20</div></div>
+        <div class="msg me"><div class="bubble">Write a short note to my coach saying I'll miss Friday's practice</div></div>
         <div class="msg"><span class="avatar" aria-hidden="true">M</span><div class="bubble">
-          <p>Let's work it out together. What would you do first to get the x term on its own?</p>
-          <p><b>Hint:</b> what is the 5 doing to 3x?</p>
+          <p>Hi Coach, I won't be at practice this Friday because of a family event. I'll catch up on anything I miss, and I'll see you at the next session. Thanks!</p>
+          <p>Want it more formal, or with the reason left out?</p>
         </div></div>
-        <div class="msg me"><div class="bubble">subtract 5?</div></div>
-        <div class="msg"><span class="avatar" aria-hidden="true">M</span><div class="bubble"><p>Yes. Do it to both sides. What do you get?</p></div></div>
       </div>
 
       <div class="panel" id="p-code" role="tabpanel" aria-labelledby="t-code" hidden>
         <div class="msg me"><div class="bubble">Make a tic-tac-toe game</div></div>
         <div class="msg"><span class="avatar" aria-hidden="true">M</span><div class="bubble">
-          <p>Here is a complete page you can run.</p>
+          <p>Plan: a 3 by 3 board, turns, a winner check, and a restart button. Here's the page.</p>
           <div class="codebar"><span>index.html</span><span class="grow"></span><b>▶ Run</b><i>Copy</i><i>Publish</i></div>
-          <p style="margin-top:10px">It draws a 3 by 3 grid and checks for a winner after every move. Try changing the colors.</p>
+          <p style="margin-top:10px">I tested it before sending: clicking three in a row shows the winner. <span class="score">✓ tests passed</span></p>
         </div></div>
       </div>
     </div>
   </div>
 
   <div class="wrap" id="more">
-    <h2>More than answers</h2>
-    <p class="sub">Max works with what you actually have: your notes, your voice, your own website.</p>
+    <h2>How Max works</h2>
+    <p class="sub">Careful, honest and thorough, the way Claude works, not a quick guess dressed up as an answer.</p>
     <div class="rows">
+      <div class="row">
+        <h3>He thinks before he answers</h3>
+        <div>
+          <p>Max works out what you actually need, plans bigger jobs before starting, and matches the length to the question: a line for simple things, real depth for hard ones.</p>
+        </div>
+      </div>
+      <div class="row">
+        <h3>He's honest with you</h3>
+        <div>
+          <p>When he isn't sure, he says so. He doesn't make up facts, quotes or links, and he tells you what he checked and what he couldn't.</p>
+        </div>
+      </div>
       <div class="row">
         <h3>Pick how hard he thinks</h3>
         <div>
-          <p><span class="what">Haiku</span> is the fastest. Short answers in a blink.</p>
-          <p><span class="what">Sonnet</span> is the balanced one, good for most questions.</p>
-          <p><span class="what">Opus</span> is a step up: a bigger model that thinks a fair bit.</p>
-          <p><span class="what">Ultra</span> thinks the hardest and takes longest. Use it for the tough stuff.</p>
-          <p><span class="what">Code</span> writes complete programs and pages.</p>
-          <p><span class="what">Codex</span> is the best: the strongest model he can reach, for code and your website.</p>
-          <p>Ask for a style whenever you like: "teach me", "quiz me" or "hints only".</p>
+          <p><span class="what">Haiku</span> is the fastest, for quick questions.</p>
+          <p><span class="what">Sonnet</span> is balanced, good for most things.</p>
+          <p><span class="what">Opus</span> goes deeper on harder problems.</p>
+          <p><span class="what">Ultra</span> thinks the hardest. Use it for the tough stuff.</p>
+          <p><span class="what">Code</span> and <span class="what">Codex</span> build complete programs and pages, and Codex is the strongest.</p>
+          <p>Max runs on Claude. If Claude is ever unavailable, a backup AI answers, and the label under each answer always says which one did.</p>
         </div>
       </div>
       <div class="row">
         <h3>Bring your own material</h3>
         <div>
-          <p>Attach it, drag it in, or paste it. Max reads it and teaches from it.</p>
-          <div class="tags"><span>PDF</span><span>Word</span><span>Text and Markdown</span><span>Code files</span><span>Photos of notes</span></div>
+          <p>Attach it, drag it in, or paste it. Max reads it and works with it. Paste a link and he reads the page; ask and he searches the web.</p>
+          <div class="tags"><span>PDF</span><span>Word</span><span>Text and Markdown</span><span>Code files</span><span>Photos</span></div>
+        </div>
+      </div>
+      <div class="row">
+        <h3>He builds, then checks his work</h3>
+        <div>
+          <p><span class="what">Code</span> writes complete pages and scripts, then tests them on the real page and fixes what fails before you see it. Press Run to try them.</p>
+          <p><span class="what">Your website</span> on GitHub: Max reads the files, makes the smallest change, checks it, and publishes only when you say so. Finished pages save to Deluxe Drive.</p>
         </div>
       </div>
       <div class="row">
         <h3>Talk to him</h3>
-        <div><p>Tap the wave button. Max listens, answers out loud in short sentences, and stops when you interrupt him.</p></div>
-      </div>
-      <div class="row">
-        <h3>Build real things</h3>
-        <div>
-          <p><span class="what">Code mode</span> writes complete pages and scripts. Press Run to try them without leaving the chat.</p>
-          <p><span class="what">Edit website mode</span> changes a site that lives on GitHub. Max looks through the files, makes the smallest change, checks his own work, and publishes only when you tap twice. One more button puts the site online.</p>
-        </div>
+        <div><p>Tap the wave button. Max listens, answers out loud, and stops when you interrupt him.</p></div>
       </div>
       <div class="row">
         <h3>Pick up where you left off</h3>
-        <div><p>Lessons are saved in the sidebar. Sign in with Deluxe Main and they follow you to every device.</p></div>
+        <div><p>Chats are saved in the sidebar, and Max remembers what you ask him to. Sign in with Deluxe Main and it all follows you to every device.</p></div>
       </div>
     </div>
   </div>
@@ -247,7 +253,7 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: s
         <h2>Straight talk</h2>
         <ul>
           <li>Max is an AI and can be wrong. Check anything important.</li>
-          <li>Lessons stay in your browser unless you sign in.</li>
+          <li>Chats stay in your browser unless you sign in.</li>
           <li>Your questions, and any file you attach, go to the AI service that answers them. Leave private things out.</li>
         </ul>
       </div>
@@ -271,7 +277,7 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: s
           <img src="https://deluxemain.com/icons/main.svg" alt="" width="52" height="52">
           <div>
             <b>Deluxe Main</b>
-            <p>Your Deluxe account. Sign in once and every Deluxe website knows you, with your lessons and settings saved.</p>
+            <p>Your Deluxe account. Sign in once and every Deluxe website knows you, with your chats and settings saved.</p>
             <span class="go">Open Deluxe Main →</span>
           </div>
         </a>
@@ -282,7 +288,7 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: s
   <section class="close">
     <div class="wrap">
       <h2>Ask Max something.</h2>
-      <p class="sub">Start with whatever you are stuck on right now.</p>
+      <p class="sub">Start with whatever is on your mind right now.</p>
       <div class="cta"><a class="btn" href="/app/">Open Max</a></div>
     </div>
   </section>
@@ -290,7 +296,7 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: s
 
 <footer>
   <div class="wrap">
-    <span>Max Tutor</span>
+    <span>Max, an AI by Deluxe</span>
     <span>Signs in with <a href="https://deluxemain.com/">Deluxe Main</a> · Also on Deluxe: <a href="https://fast-edit-nine.vercel.app/">Fast Edit</a></span>
   </div>
 </footer>
