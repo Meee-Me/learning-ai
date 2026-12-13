@@ -296,10 +296,10 @@ export default async function handler(req) {
   const hard = mode === "code" || mode === "site" || tier === "heavy" || tier === "best";
   // Claude answers everything when a Claude key is set (the owner's or the student's), picking the Claude model by mode.
   // Without one: AI/ML API or else Mistral runs Haiku, Sonnet, Opus and Codex, and Groq runs Ultra and Code.
-  // The others, and finally the free AI, are only a backup for when Claude fails (no credit, down for a moment).
+  // When Claude fails (no credit, down for a moment), Groq answers instead; then the others, and finally the free AI.
   const lower = ["aimlapi", "mistral", "openrouter"];
   const prefer = { light: lower, standard: lower, high: lower, heavy: ["groq"], best: ["aimlapi", "openrouter", "mistral"] }[tier];
-  const rankOf = (b) => (b.id === "anthropic" ? 0 : b.id === "custom" ? 0.5 : prefer.includes(b.id) ? 1 + prefer.indexOf(b.id) : 9);
+  const rankOf = (b) => (b.id === "anthropic" ? 0 : b.id === "custom" ? 0.5 : b.id === "groq" ? 0.7 : prefer.includes(b.id) ? 1 + prefer.indexOf(b.id) : 9);
   brains.sort((x, y) => rankOf(x) - rankOf(y));
   const stop = new AbortController();
   req.signal?.addEventListener("abort", () => stop.abort());
