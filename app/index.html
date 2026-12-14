@@ -1095,7 +1095,9 @@ const siteMode = () => codeMode() && !!site && !site.paused; // Code edits the c
 const projectMode = () => codeMode() && !siteMode();
 const agentMode = () => siteMode() || projectMode();
 const PROJECT_LIMIT = 30000; // characters of project files sent with each question; past that Max opens what he needs
-function proj() { return (current.project ||= { name: (current.title && current.title !== "New chat" ? current.title : "My project").slice(0, 40), files: {} }); }
+function proj() {
+  current ||= { id: Date.now().toString(36), title: "New chat", messages: [], created: Date.now() }; // Code mode can open before any chat exists
+  return (current.project ||= { name: (current.title && current.title !== "New chat" ? current.title : "My project").slice(0, 40), files: {} }); }
 let projDraft = null; // Max's last try that didn't pass the checks yet: his fixes build on it
 function srcRead(path) { // the file Max is working on, from the website or the project
   if (siteMode()) return ghRead(path);
